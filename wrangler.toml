@@ -1,6 +1,6 @@
 # Masi.gold — Cloudflare Worker configuration
 # Spec: docs/00-overview.md · docs/02-database-schema.md
-name = "masigold"
+name = "masi"
 main = "src/index.ts"
 compatibility_date = "2025-12-01"
 

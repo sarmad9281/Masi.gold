@@ -20,4 +20,8 @@ describe("wrangler.toml — D1 binding (frozen decision)", () => {
   it("points the worker at src/index.ts", () => {
     expect(toml).toContain('main = "src/index.ts"');
   });
+
+  it("uses the worker name connected to Workers Builds", () => {
+    expect(toml).toMatch(/^name = "masi"$/m);
+  });
 });
