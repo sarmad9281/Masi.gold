@@ -1,0 +1,599 @@
+/* ============================================================
+   Masi.gold — Components
+   دکمه‌های با عمق، ناوبری شیشه‌ای شناور، کارت Tilt، کارت شیشه‌ای
+   ============================================================ */
+
+/* ---------------- دکمه‌ها ---------------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-block-size: var(--touch);
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-pill);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    box-shadow var(--t-med) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out);
+  will-change: transform;
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* دکمه اصلی طلایی — سایه با عمق */
+.btn-primary {
+  color: #fffdf8;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, #cfae72, #b9965a);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 -2px 0 rgba(120, 92, 40, 0.28) inset,
+    0 10px 20px -10px rgba(160, 124, 64, 0.65),
+    0 2px 4px rgba(28, 27, 24, 0.08);
+  text-shadow: 0 1px 1px rgba(90, 66, 24, 0.35);
+}
+
+.btn-primary:hover {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, #d4b47a, #bd9c60);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 -2px 0 rgba(120, 92, 40, 0.3) inset,
+    0 14px 26px -10px rgba(160, 124, 64, 0.7),
+    0 3px 6px rgba(28, 27, 24, 0.1);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    0 2px 6px rgba(120, 92, 40, 0.35) inset,
+    0 2px 6px rgba(28, 27, 24, 0.12);
+}
+
+/* دکمه ثانویه — خط طلایی روی عاجی */
+.btn-secondary {
+  color: var(--c-ink);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-gold-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-secondary:hover {
+  border-color: var(--c-gold);
+  color: var(--c-gold-deep);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* دکمه شبح */
+.btn-ghost {
+  color: var(--c-ink);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.btn-ghost:hover {
+  background: rgba(201, 168, 106, 0.1);
+}
+
+/* دکمه آیکونی گرد */
+.btn-icon {
+  inline-size: var(--touch);
+  block-size: var(--touch);
+  padding: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--c-glass);
+  border: 1px solid rgba(255, 255, 255, 0.66);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-med) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.btn-icon:hover {
+  color: var(--c-gold-deep);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-block { width: 100%; }
+
+.btn[disabled], .btn[aria-disabled="true"] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.btn-sm {
+  min-block-size: 40px;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------- هدر ---------------- */
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-nav);
+  background: rgba(250, 247, 242, 0.82);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border-block-end: 1px solid rgba(235, 228, 216, 0.7);
+  transition: box-shadow var(--t-med) var(--ease-out);
+}
+
+.site-header.is-scrolled {
+  box-shadow: 0 10px 30px -18px rgba(28, 27, 24, 0.22);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-block-size: 4.25rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  line-height: 1;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.55), transparent 45%),
+    linear-gradient(145deg, #d8bd85, #b08f4f);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 -2px 4px rgba(110, 82, 32, 0.35) inset,
+    var(--shadow-gold);
+  color: #fffdf8;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  padding-block-end: 2px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.brand-tag {
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  color: var(--c-ink-50);
+  font-weight: 500;
+}
+
+.header-nav {
+  display: none;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.header-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-ink-70);
+  border-radius: var(--r-pill);
+  transition: color var(--t-fast), background-color var(--t-fast);
+}
+
+.header-nav a:hover,
+.header-nav a[aria-current="page"] {
+  color: var(--c-ink);
+  background: rgba(201, 168, 106, 0.12);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.cart-link {
+  position: relative;
+}
+
+.cart-count {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-start: -3px;
+  min-inline-size: 1.2rem;
+  block-size: 1.2rem;
+  padding-inline: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #cfae72, #b9965a);
+  color: #fffdf8;
+  font-size: 0.66rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(160, 124, 64, 0.5);
+  transform: scale(0);
+  transition: transform var(--t-med) var(--ease-spring);
+}
+
+.cart-count.is-visible { transform: scale(1); }
+
+@media (min-width: 900px) {
+  .header-nav { display: flex; }
+}
+
+/* ---------------- ناوبری پایین موبایل — پیل شیشه‌ای شناور ---------------- */
+.mobile-nav {
+  position: fixed;
+  inset-inline: var(--sp-4);
+  inset-block-end: calc(var(--sp-4) + var(--safe-bottom));
+  z-index: var(--z-nav);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--c-glass-strong);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 18px 40px -18px rgba(28, 27, 24, 0.35),
+    0 4px 12px -6px rgba(28, 27, 24, 0.12);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  max-inline-size: 26rem;
+  margin-inline: auto;
+}
+
+.mobile-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-block-size: 52px;
+  padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--c-ink-50);
+  position: relative;
+  transition: color var(--t-fast), background-color var(--t-fast), transform var(--t-fast);
+}
+
+.mobile-nav a svg { inline-size: 22px; block-size: 22px; }
+
+.mobile-nav a[aria-current="page"] {
+  color: var(--c-gold-deep);
+  background: rgba(201, 168, 106, 0.14);
+}
+
+.mobile-nav a:active { transform: scale(0.94); }
+
+.mobile-nav .cart-count {
+  inset-block-start: 2px;
+  inset-inline-start: calc(50% + 4px);
+}
+
+@media (min-width: 900px) {
+  .mobile-nav { display: none; }
+}
+
+/* ---------------- کارت ---------------- */
+.card {
+  position: relative;
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition:
+    transform var(--t-med) var(--ease-out),
+    box-shadow var(--t-med) var(--ease-out),
+    border-color var(--t-med);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-lg);
+  border-color: var(--c-gold-soft);
+}
+
+/* کارت شیشه‌ای شناور (Glass + Depth) */
+.card-glass {
+  background: var(--c-glass);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  border-radius: var(--r-lg);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    var(--shadow-lg);
+}
+
+/* ---------------- کارت محصول با Tilt سه‌بعدی ---------------- */
+.product-card {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --lift: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  transform-style: preserve-3d;
+  transform:
+    perspective(var(--perspective))
+    rotateX(var(--tilt-x))
+    rotateY(var(--tilt-y))
+    translateY(var(--lift));
+  transition: transform var(--t-med) var(--ease-out);
+  will-change: transform;
+}
+
+.product-card__media {
+  position: relative;
+  aspect-ratio: 1 / 1.06;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 100% at 50% 0%, #fffefb, transparent 60%),
+    var(--c-cream-deep);
+  border: 1px solid var(--c-line);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    var(--shadow-sm);
+  overflow: hidden;
+  transform: translateZ(0) scale(1);
+  transition: box-shadow var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out);
+}
+
+.product-card:hover .product-card__media {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 24px 40px -22px rgba(28, 27, 24, 0.3),
+    0 6px 14px -8px rgba(28, 27, 24, 0.12);
+}
+
+.product-card__media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--t-slow) var(--ease-out);
+}
+
+.product-card:hover .product-card__media img {
+  transform: scale(1.035);
+}
+
+/* بج وزن — برجسته روی کارت */
+.weight-badge {
+  position: absolute;
+  inset-block-end: var(--sp-3);
+  inset-inline-start: var(--sp-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 248, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--c-ink);
+  transform: translateZ(28px);
+  white-space: nowrap;
+}
+
+.weight-badge svg {
+  inline-size: 13px;
+  block-size: 13px;
+  color: var(--c-gold-deep);
+  flex-shrink: 0;
+}
+
+.product-card__body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-1);
+  transform: translateZ(12px);
+}
+
+.product-card__title {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--c-ink);
+}
+
+.product-card__cat {
+  display: block;
+  font-size: var(--fs-micro);
+  color: var(--c-ink-50);
+  font-weight: 400;
+  margin-block-start: 2px;
+}
+
+/* دکمه + شناور روی عکس برای افزودن سریع */
+.quick-add {
+  position: absolute;
+  inset-block-start: var(--sp-3);
+  inset-inline-end: var(--sp-3);
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 253, 248, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-md);
+  color: var(--c-ink);
+  transform: translateZ(34px) scale(0.92);
+  opacity: 0;
+  transition:
+    opacity var(--t-med) var(--ease-out),
+    transform var(--t-med) var(--ease-spring),
+    background-color var(--t-fast);
+}
+
+.quick-add svg { inline-size: 18px; block-size: 18px; }
+
+.product-card:hover .quick-add,
+.product-card:focus-within .quick-add {
+  opacity: 1;
+  transform: translateZ(34px) scale(1);
+}
+
+.quick-add:hover {
+  background: linear-gradient(180deg, #cfae72, #b9965a);
+  color: #fffdf8;
+}
+
+.quick-add:active { transform: translateZ(34px) scale(0.9); }
+
+/* در دستگاه لمسی همیشه دیده شود (بدون هاور) */
+@media (pointer: coarse) {
+  .quick-add { opacity: 1; transform: translateZ(34px) scale(1); }
+}
+
+/* ---------------- چیپ و بج ---------------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 38px;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--c-ink-70);
+  transition: border-color var(--t-fast), color var(--t-fast), background-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.chip:hover {
+  border-color: var(--c-gold);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.chip.is-active {
+  background: linear-gradient(180deg, #cfae72, #b9965a);
+  border-color: transparent;
+  color: #fffdf8;
+  box-shadow: var(--shadow-gold);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  background: rgba(201, 168, 106, 0.14);
+  color: var(--c-gold-deep);
+  border: 1px solid rgba(201, 168, 106, 0.25);
+}
+
+/* ---------------- اعلان کوچک (Toast) ---------------- */
+.toast {
+  position: fixed;
+  inset-inline: var(--sp-4);
+  inset-block-end: calc(6.5rem + var(--safe-bottom));
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-pill);
+  background: rgba(28, 27, 24, 0.92);
+  color: var(--c-ivory);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-spring);
+  max-inline-size: 24rem;
+  margin-inline: auto;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.toast svg { color: var(--c-gold-soft); flex-shrink: 0; }
+
+/* ---------------- جداکننده تزئینی ---------------- */
+.divider-gold {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--c-gold);
+  margin-block: var(--sp-6);
+}
+
+.divider-gold::before,
+.divider-gold::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: linear-gradient(to inline-end, transparent, var(--c-gold-soft), transparent);
+}
+
+.divider-gold .diamond {
+  inline-size: 6px;
+  block-size: 6px;
+  background: var(--c-gold);
+  transform: rotate(45deg);
+  border-radius: 1px;
+}

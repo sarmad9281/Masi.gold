@@ -1,0 +1,25 @@
+# Masi.gold — Cloudflare Worker configuration
+# Spec: docs/00-overview.md · docs/02-database-schema.md
+name = "masigold"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+[observability]
+enabled = true
+
+# فایل‌های استاتیک (فونت/تصویر/CSS) از public سرو می‌شوند — بدون R2
+# *_headers و *_redirects به‌صورت خودکار اعمال می‌شوند
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "none"
+
+# D1 — تصمیم قطعی: نام Masigold-db، شناسه ثابت، Binding: DB
+[[d1_databases]]
+binding = "DB"
+database_name = "Masigold-db"
+database_id = "5770911f-b404-4309-8d15-7ceebe33b6c8"
+
+[vars]
+# فقط پیش‌فرض‌های سایت؛ شماره واتساپ از جدول settings (پنل مدیریت) خوانده می‌شود.
+SITE_URL = "https://masi.gold"

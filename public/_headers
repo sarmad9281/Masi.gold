@@ -1,0 +1,21 @@
+# Masi.gold — هدرهای کش و امنیت برای Workers Static Assets
+# فونت‌ها و تصاویر محصول: immutable (کنار فایل نسخه‌دار / نام هش‌دار در آینده)
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+/images/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/css/*
+  Cache-Control: public, max-age=604800
+  X-Content-Type-Options: nosniff
+
+/js/*
+  Cache-Control: public, max-age=604800
+  X-Content-Type-Options: nosniff
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

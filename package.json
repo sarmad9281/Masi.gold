@@ -1,0 +1,35 @@
+{
+  "name": "masigold",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Masi.gold — ویترین لوکس پلاک طلا (Cloudflare Workers + D1)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude tests/e2e.test.ts",
+    "test:e2e": "vitest run tests/e2e.test.ts",
+    "test:watch": "vitest",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "images": "node scripts/optimize-images.mjs",
+    "check:no-price": "node scripts/check-no-price.mjs",
+    "verify": "npm run typecheck && npm run test && npm run check:no-price",
+    "preview:images": "node --experimental-strip-types scripts/visual-preview.mjs"
+  },
+  "dependencies": {
+    "hono": "4.13.24"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
+    "lightningcss": "1.30.2",
+    "sharp": "0.35.6",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}
