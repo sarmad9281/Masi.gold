@@ -39,7 +39,7 @@
 ## پرامپت فاز ۴
 
 > تسک فعلی: `tasks/phase-4-admin.md`
-> اسپک‌های مرجع: `docs/02-database-schema.md`، `docs/05-images-no-r2.md`
+> اسپک‌های مرجع: **`docs/07-admin-panels.md` (اسپک اصلی — دو پنل جدا: کارفرما و مالک)**، `docs/02-database-schema.md`، `docs/05-images-no-r2.md`
 
 ## پرامپت فاز ۵
 
