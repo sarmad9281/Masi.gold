@@ -12,7 +12,7 @@
 |---|---|---|---|
 | ۱ | Worker روی Preview بالا می‌آید و به D1 وصل است | ✅ | `/status` → همه‌ی جدول‌ها سبز · `/api/health` → `{"ok":true,"db":"connected"}` |
 | ۲ | لی‌اوت RTL و فونت فارسی درست نمایش داده می‌شود | ✅ | `dir="rtl"` و `lang="fa"` روی `<html>` · فونت‌ها از `/fonts/*.woff2` (محلی، وابستگی صفر به CDN) |
-| ۳ | Push به `main` باعث Deploy خودکار می‌شود | ⚠️ | نیاز به اتصال یک‌باره‌ی داشبورد Cloudflare (Workers Builds). کانفیگ و `ci.yml` آماده‌اند — راهنما پایین |
+| ۳ | Push به `main` باعث Deploy خودکار می‌شود | ✅ | Workers Builds به سرویس `masi` وصل است؛ نام Worker در `wrangler.toml` به `masi` اصلاح شد (قبلاً هر بیلد فوراً fail می‌شد). برای Preview روی PR: فعال‌کردن «Non-production branch builds» |
 | ۴ | مایگریشن‌ها بدون خطا اجرا می‌شوند | ✅ | `0001_init` · `0002_seed_settings` · `0003_sample_products` — همه ✅ |
 | ۵ | اسکریپت `scripts/optimize-images.mjs` با sharp | ✅ | ۴۰۰/۸۰۰/۱۲۰۰ WebP، کیفیت تطبیقی تا <۲۰۰KB، `manifest.json` + `alt_fa` فارسی |
 
@@ -137,3 +137,16 @@ Deploy command: npx wrangler deploy
 > این دو تصویر با `npm run preview:images` از توکن‌ها و فونت‌های **واقعی** همین ریپو رندر شده‌اند
 > (sharp + librsvg، چون مرورگر در محیط توسعه‌ی خودکار در دسترس نبود). Preview تعاملی
 > (Tilt، پارالاکس، ناوبری شیشه‌ای) روی سرور `wrangler dev` قابل مشاهده است.
+
+## به‌روزرسانی: Workers Builds
+
+در حین بررسی PR معلوم شد ریپو از قبل به یک Workers Builds وصل است (سرویس `masi`،
+build id `e89a43f8…`) و آن بیلد **فوراً** fail شده بود — حتی روی commit پایه‌ی ریپوی خالی.
+علت: `name` در `wrangler.toml` با سرویس متصل یکی نبود (`masigold` ≠ `masi`).
+اصلاح شد و با تست `tests/config.test.ts` قفل شد.
+
+- دیپلوی روی `main`: خودکار از طریق همان بیلد (پس از Merge).
+- Preview مخصوص PR: نیاز به فعال‌کردن **Non-production branch builds** در
+  داشبورد Cloudflare → Workers → `masi` → Settings → Builds (یک‌بار، بدون تغییر کد).
+- اگر بیلد به دلیل دیگری fail شود، لاگ کامل فقط در داشبورد (لاگین‌دار) دیده می‌شود؛
+  در آن صورت خطا را برای من بفرستید تا اصلاح کنم.
