@@ -68,7 +68,7 @@ export function requireRole(role: AdminRole) {
             settings:
               settings ?? {
                 siteName: "Masi.gold",
-                siteUrl: "https://masi.gold",
+                siteUrl: "https://Masi.webstudio1.workers.dev",
                 whatsappNumber: "",
                 instagram: "",
                 siteLocked: false,

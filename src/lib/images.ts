@@ -68,3 +68,40 @@ export function buildProductHeroImage(
     height: opts.height ?? null,
   });
 }
+
+/**
+ * نسخه‌ی JPG تصویر محصول برای `og:image`.
+ *
+ * چرا جدا: خزنده‌ی واتساپ (و بخشی از کلاینت‌های تلگرام/اینستاگرام) WebP را
+ * برای پیش‌نمایش نمی‌خوانند و لینک بدون عکس نمایش داده می‌شود. استاندارد
+ * مطمئن JPG است. اسکریپت `scripts/optimize-images.mjs` برای هر تصویر محصول
+ * یک فایل `{nn}-1200.jpg` کنار webpها می‌سازد.
+ *
+ * برای مسیرهای غیر از پایپ‌لاین (مثل `/media/<uuid>` آپلود گالری) نسخه‌ی jpg
+ * وجود ندارد؛ در آن حالت همان مسیر اصلی برمی‌گردد تا og:image خالی نماند.
+ */
+export function buildOgImage(
+  path: string | null | undefined,
+  opts: { width?: number | null; height?: number | null } = {},
+): ResponsiveImage | null {
+  if (!path) return null;
+  const trimmed = path.trim();
+  if (!trimmed) return null;
+
+  if (!isOptimizedBase(trimmed)) {
+    return buildResponsiveImage(trimmed, "", { sizes: "1200px", width: opts.width, height: opts.height });
+  }
+
+  const base = trimmed.replace(/\/(01)?$/, "/01");
+  // نسخه‌ی og همیشه ۱۲۰۰px است — ابعاد مربع ۱۲۰۰×۱۲۰۰ برای تصاویر محصول.
+  // اگر تصویر در آینده نسبت دیگری داشت، از خود فایل خوانده می‌شود (تست fs).
+  const w = opts.width && opts.width > 0 ? opts.width : 1200;
+  const h = opts.height && opts.height > 0 ? opts.height : 1200;
+  return {
+    src: `${base}-1200.jpg`,
+    srcset: `${base}-1200.jpg ${w}w`,
+    sizes: "1200px",
+    width: w,
+    height: h,
+  };
+}

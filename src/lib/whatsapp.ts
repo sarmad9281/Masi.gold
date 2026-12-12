@@ -59,7 +59,7 @@ export const QUOTE_ITEM_BULLET = "▫️";
 /** دامنه را نرمال می‌کند: حذف اسلش/فاصله‌های انتهایی و اسکیم ضروری */
 export function normalizeSiteUrl(siteUrl: string): string {
   const trimmed = (siteUrl || "").trim().replace(/\/+$/, "");
-  if (!trimmed) return "https://masi.gold";
+  if (!trimmed) return "https://Masi.webstudio1.workers.dev";
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }

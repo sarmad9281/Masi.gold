@@ -155,7 +155,10 @@ describe("whatsapp url + settings guard", () => {
   it("normalizes site_url with or without scheme and trailing slashes", () => {
     expect(normalizeSiteUrl("https://masi.gold/")).toBe("https://masi.gold");
     expect(normalizeSiteUrl("masi.gold")).toBe("https://masi.gold");
-    expect(normalizeSiteUrl("")).toBe("https://masi.gold");
+    // فاز ۸: فالبک ورودی خالی به دامنه‌ی زنده‌ی سایت عوض شد
+    // (masi.gold هنوز DNS ندارد و لینک واتساپ باید باز شود)
+    expect(normalizeSiteUrl("")).toBe("https://Masi.webstudio1.workers.dev");
+    expect(normalizeSiteUrl("   ")).toBe("https://Masi.webstudio1.workers.dev");
     expect(productUrl(SITE, "/plaque-khat")).toBe("https://masi.gold/products/plaque-khat");
   });
 

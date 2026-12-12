@@ -201,8 +201,11 @@ export function Page(opts: {
   moduleScripts?: string[];
   /** JSON-LD (بدون قیمت) — شیء از src/lib/jsonld */
   jsonLd?: Record<string, unknown> | null;
-  /** تصویر اشتراک‌گذاری (مطلق) — پیش‌فرض: لوگوی برند */
+  /** تصویر اشتراک‌گذاری (مطلق) — پیش‌فرض: کارت ۱۲۰۰×۶۳۰ برند */
   ogImage?: string | null;
+  /** ابعاد og:image — توصیه‌ی واتساپ/تلگرام برای پیش‌نمایش پایدار */
+  ogImageWidth?: number | null;
+  ogImageHeight?: number | null;
   /** og:type — product برای صفحه محصول */
   ogType?: "website" | "article" | "product";
   /** کلاس اضافه روی body */
@@ -221,12 +224,19 @@ export function Page(opts: {
     moduleScripts = [],
     jsonLd,
     ogImage: ogImageOpt,
+    ogImageWidth,
+    ogImageHeight,
     ogType = "website",
     bodyClass = "",
     productId,
   } = opts;
   const fullTitle = title === settings.siteName ? title : `${title} | ${settings.siteName}`;
-  const ogImageUrl = ogImageOpt ?? `${settings.siteUrl}/images/og-default.webp`;
+  /* پیش‌فرض JPG است، نه WebP: خزنده‌ی واتساپ WebP را برای پیش‌نمایش
+     نمی‌خواند. `og-default.jpg` از قبل در ریپو هست (۱۲۰۰×۶۳۰). */
+  const ogImageUrl = ogImageOpt ?? `${settings.siteUrl}/images/og-default.jpg`;
+  /* ابعاد: اگر صفحه اعلام کرده باشد استفاده می‌شود، وگرنه پیش‌فرض کارت برند. */
+  const ogW = ogImageWidth && ogImageWidth > 0 ? ogImageWidth : 1200;
+  const ogH = ogImageHeight && ogImageHeight > 0 ? ogImageHeight : 630;
   /* اگر توضیح از قبل با نام سایت شروع شود، دوباره تکرارش نکن */
   const ogImageAlt = ogImageOpt
     ? title
@@ -253,6 +263,10 @@ export function Page(opts: {
   <meta name="twitter:description" content="${description}">
   ${ogImageUrl
     ? html`<meta property="og:image" content="${ogImageUrl}">
+  <meta property="og:image:secure_url" content="${ogImageUrl}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="${ogW}">
+  <meta property="og:image:height" content="${ogH}">
   <meta property="og:image:alt" content="${ogImageAlt}">
   <meta name="twitter:image" content="${ogImageUrl}">
   <meta name="twitter:image:alt" content="${ogImageAlt}">`

@@ -9,7 +9,7 @@
 
 import type { ProductWithImage, SiteSettings } from "./types";
 import { formatWeightFa } from "./weight";
-import { buildResponsiveImage } from "./images";
+import { buildOgImage, buildResponsiveImage } from "./images";
 
 type JsonLd = Record<string, unknown>;
 
@@ -35,6 +35,32 @@ export function absoluteImageUrl(settings: SiteSettings, path: string | null | u
   if (!img) return null;
   if (/^https?:\/\//.test(img.src)) return img.src;
   return `${settings.siteUrl}${img.src}`;
+}
+
+/**
+ * آدرس مطلق تصویر اجتماع (og:image) — **همیشه JPG**.
+ *
+ * فرقش با `absoluteImageUrl` فقط در فرمت است: آن یکی webp می‌دهد (برای
+ * JSON-LD که گوگل می‌فهمد)، این یکی jpg (برای خزنده‌ی واتساپ که نمی‌فهمد).
+ */
+export function absoluteOgImageUrl(
+  settings: SiteSettings,
+  path: string | null | undefined,
+): string | null {
+  if (!path) return null;
+  const img = buildOgImage(path);
+  if (!img) return null;
+  if (/^https?:\/\//.test(img.src)) return img.src;
+  return `${settings.siteUrl}${img.src}`;
+}
+
+/** ابعاد og:image برای برچسب‌های og:image:width/height */
+export function ogImageDimensions(
+  path: string | null | undefined,
+): { width: number; height: number } | null {
+  if (!path) return null;
+  const img = buildOgImage(path);
+  return img ? { width: img.width, height: img.height } : null;
 }
 
 /**

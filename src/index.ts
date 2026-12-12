@@ -17,7 +17,7 @@ import { HomePage } from "./pages/home";
 import type { ProductQuery } from "./db";
 import { ShopPage, WEIGHT_RANGES, type ShopFilters } from "./pages/shop";
 import { ProductPage } from "./pages/product";
-import { absoluteImageUrl, breadcrumbJsonLd, faqJsonLd, pageGraph, productJsonLd, simpleGraph } from "./lib/jsonld";
+import { absoluteImageUrl, absoluteOgImageUrl, ogImageDimensions, breadcrumbJsonLd, faqJsonLd, pageGraph, productJsonLd, simpleGraph } from "./lib/jsonld";
 import { CollectionPage } from "./pages/collection";
 import { AboutPage, ContactPage, CustomOrderPage, FAQS, FaqPage } from "./pages/static-pages";
 import { CartPage } from "./pages/cart";
@@ -44,7 +44,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 const FALLBACK_SETTINGS: SiteSettings = {
   siteName: "Masi.gold",
-  siteUrl: "https://masi.gold",
+  siteUrl: "https://Masi.webstudio1.workers.dev",
   whatsappNumber: "",
   instagram: "masi.gold",
   siteLocked: false,
@@ -265,7 +265,12 @@ app.get("/products/:slug", async (c) => {
         currentPath: `/products/${slug}`,
         settings,
         ogType: "product",
-        ogImage: absoluteImageUrl(settings, found.product.image_path),
+        /* og:image همیشه JPG است (خزنده‌ی واتساپ WebP را نمی‌خواند) و
+           ابعادش از همان فایل ۱۲۰۰px می‌آید. JSON-LD پایین‌تر همان webp را
+           نگه می‌دارد — گوگل webp را می‌فهمد و فایل سبک‌تری است. */
+        ogImage: absoluteOgImageUrl(settings, found.product.image_path),
+        ogImageWidth: ogImageDimensions(found.product.image_path)?.width,
+        ogImageHeight: ogImageDimensions(found.product.image_path)?.height,
         jsonLd: pageGraph(settings, [
           breadcrumbJsonLd(settings, [
             { name: "خانه", path: "/" },
@@ -317,7 +322,9 @@ app.get("/collections/:slug", async (c) => {
         description: category.description ?? `${category.name_fa} — کالکشن Masi.gold. وزن دقیق و استعلام قیمت روز در واتساپ.`,
         currentPath: `/collections/${slug}`,
         settings,
-        ogImage: absoluteImageUrl(settings, products[0]?.image_path),
+        ogImage: absoluteOgImageUrl(settings, products[0]?.image_path),
+        ogImageWidth: ogImageDimensions(products[0]?.image_path)?.width,
+        ogImageHeight: ogImageDimensions(products[0]?.image_path)?.height,
         jsonLd: pageGraph(settings, [
           breadcrumbJsonLd(settings, [
             { name: "خانه", path: "/" },
