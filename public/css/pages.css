@@ -1807,6 +1807,26 @@
 /* ==================== اعتبار سازنده — جمله + برگه (فاز ۷) ==================== */
 
 /* جمله‌ی «ساخته شده توسط SARMAD» — باید واضح کلیک‌خورده به نظر برسد */
+/* ---------------- جمله‌ی اعتبار سازنده ----------------
+ * دو الزام کارفرما:
+ *   ۱) تراز افقی دقیقاً وسط صفحه (موبایل و دسکتاپ، RTL و LTR)
+ *   ۲) آبی واضح با کنتراست AA روی زمینه‌ی عاجی
+ *
+ * چرا ردیف مستقل: پیش‌تر جمله یکی از سه آیتم `footer-bottom` بود که با
+ * `justify-content: space-between` چیده می‌شد؛ در آن حالت «وسط» به معنی
+ * وسطِ *فضای باقی‌مانده* بود، نه وسط صفحه. با ردیف مستقل و
+ * `justify-content: center`، جمله دقیقاً روی محور صفحه می‌نشیند.
+ *
+ * از `text-align` استفاده نمی‌کنیم چون در RTL/LTR معنایش عوض می‌شود؛
+ * فلکس + `justify-content` مستقل از جهت است.
+ */
+.footer-credit-row {
+  display: flex;
+  inline-size: 100%;          /* کل عرض ستون فوتر */
+  justify-content: center;    /* وسط افقی واقعی، RTL-safe */
+  margin-block-start: var(--sp-5);
+}
+
 .footer-credit {
   appearance: none;
   background: none;
@@ -1815,19 +1835,20 @@
   padding: 0.25rem 0.15rem;
   font: inherit;
   font-size: var(--fs-nano);
-  color: var(--c-ink-50);
+  /* آبیِ جمله — توکن جدید، فقط همین عنصر */
+  color: var(--c-blue);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  /* سه نشانه‌ی هم‌زمان «کلیک‌خورده بودن»: زیرخط نقطه‌چین، رنگ تأکید، نشانه ✦ */
-  border-block-end: 1px dotted color-mix(in srgb, var(--c-gold-deep) 65%, transparent);
+  /* سه نشانه‌ی هم‌زمان «کلیک‌خورده بودن»: زیرخط نقطه‌چین، رنگ، نشانه ✦ */
+  border-block-end: 1px dotted color-mix(in srgb, var(--c-blue) 65%, transparent);
   transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
 .footer-credit-text {
   /* زیرخط نقطه‌چین با فاصله — امضای بصری «لینک است» */
-  text-decoration: underline dotted color-mix(in srgb, var(--c-gold-deep) 55%, transparent);
+  text-decoration: underline dotted color-mix(in srgb, var(--c-blue) 60%, transparent);
   text-underline-offset: 0.32em;
   text-decoration-thickness: 1px;
 }
@@ -1836,7 +1857,8 @@
   display: inline-flex;
   inline-size: 0.95em;
   block-size: 0.95em;
-  color: var(--c-gold-deep);
+  /* نشانه‌ی ✦ هم آبی — جدا از طلاییِ بقیه‌ی فوتر */
+  color: var(--c-blue);
   opacity: 0.9;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
@@ -1845,22 +1867,30 @@
 
 @media (hover: hover) {
   .footer-credit:hover {
-    color: var(--c-gold-deep);
-    border-block-end-color: var(--c-gold-deep);
+    /* آبیِ تیره‌تر — همان آبی، نه رنگ دیگر */
+    color: var(--c-blue-deep);
+    border-block-end-color: var(--c-blue-deep);
     transform: translateY(-1px);
   }
-  .footer-credit:hover .footer-credit-mark { transform: scale(1.15) rotate(8deg); opacity: 1; }
+  .footer-credit:hover .footer-credit-text {
+    text-decoration-color: var(--c-blue-deep);
+  }
+  .footer-credit:hover .footer-credit-mark {
+    color: var(--c-blue-deep);
+    transform: scale(1.15) rotate(8deg);
+    opacity: 1;
+  }
 }
 
 .footer-credit:focus-visible {
-  outline: 2px solid var(--c-gold-deep);
+  outline: 2px solid var(--c-blue-deep);
   outline-offset: 3px;
   border-radius: 3px;
-  color: var(--c-gold-deep);
+  color: var(--c-blue-deep);
 }
 
 /* حالت باز — جمله کمی به بالا می‌ماند تا حس «فعال» بدهد */
-.footer-credit[aria-expanded="true"] { color: var(--c-gold-deep); transform: translateY(-1px); }
+.footer-credit[aria-expanded="true"] { color: var(--c-blue-deep); transform: translateY(-1px); }
 
 /* ---------------------------- برگه ---------------------------- */
 
@@ -2063,8 +2093,11 @@ body.credit-sheet-open {
   .footer-credit:hover .footer-credit-mark { transform: none; }
 }
 
-/* فوتر موبایل: جمله‌ی اعتبار در ردیف خودش و دیده‌شدنی */
+/* فوتر موبایل: جمله‌ی اعتبار در ردیف خودش و وسط‌چین */
 @media (max-width: 640px) {
   .footer-bottom { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
   .footer-credit { padding-block: 0.45rem; }
+  /* ردیف جمله مستقل از `.footer-bottom` است، پس `align-items: flex-start`
+     بالا رویش اثر ندارد؛ وسط‌چینی دست‌نخورده می‌ماند. */
+  .footer-credit-row { margin-block-start: var(--sp-4); }
 }
