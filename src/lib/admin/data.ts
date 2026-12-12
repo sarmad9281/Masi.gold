@@ -15,6 +15,8 @@ export interface AdminProductRow extends Product {
   category_slug: string | null;
   category_name: string | null;
   image_path: string | null;
+  image_width: number | null;
+  image_height: number | null;
   image_count: number;
   inquiry_count: number;
 }
@@ -41,6 +43,8 @@ export async function listAdminProducts(
   const result = await env.DB.prepare(
     `SELECT p.*, c.slug AS category_slug, c.name_fa AS category_name,
        (SELECT pi.path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort, pi.id LIMIT 1) AS image_path,
+       (SELECT pi.width FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort, pi.id LIMIT 1) AS image_width,
+       (SELECT pi.height FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort, pi.id LIMIT 1) AS image_height,
        (SELECT COUNT(*) FROM product_images pi WHERE pi.product_id = p.id) AS image_count,
        (SELECT COALESCE(SUM(d.hits),0) FROM analytics_daily d
           WHERE d.kind = 'inquiry_click' AND d.product_id = p.id) AS inquiry_count
@@ -211,15 +215,22 @@ export async function buildProductInput(
 export async function replaceProductImages(
   env: Env,
   productId: number,
-  images: ReadonlyArray<{ path: string; altFa: string | null; sort: number }>,
+  images: ReadonlyArray<{ path: string; altFa: string | null; sort: number; width?: number | null; height?: number | null }>,
 ): Promise<void> {
   const statements = [env.DB.prepare("DELETE FROM product_images WHERE product_id = ?").bind(productId)];
 
   images.forEach((image, index) => {
     statements.push(
       env.DB.prepare(
-        "INSERT INTO product_images (product_id, path, alt_fa, sort) VALUES (?, ?, ?, ?)",
-      ).bind(productId, image.path, image.altFa, Number.isFinite(image.sort) ? image.sort : index),
+        "INSERT INTO product_images (product_id, path, alt_fa, sort, width, height) VALUES (?, ?, ?, ?, ?, ?)",
+      ).bind(
+        productId,
+        image.path,
+        image.altFa,
+        Number.isFinite(image.sort) ? image.sort : index,
+        image.width ?? null,
+        image.height ?? null,
+      ),
     );
   });
 
@@ -230,7 +241,7 @@ export async function replaceProductImages(
 export async function addProductImage(
   env: Env,
   productId: number,
-  image: { path: string; altFa: string | null },
+  image: { path: string; altFa: string | null; width?: number | null; height?: number | null },
 ): Promise<void> {
   const row = await env.DB.prepare(
     "SELECT COALESCE(MAX(sort), -1) + 1 AS next FROM product_images WHERE product_id = ?",
@@ -238,8 +249,10 @@ export async function addProductImage(
     .bind(productId)
     .first<{ next: number }>();
 
-  await env.DB.prepare("INSERT INTO product_images (product_id, path, alt_fa, sort) VALUES (?, ?, ?, ?)")
-    .bind(productId, image.path, image.altFa, row?.next ?? 0)
+  await env.DB.prepare(
+    "INSERT INTO product_images (product_id, path, alt_fa, sort, width, height) VALUES (?, ?, ?, ?, ?, ?)",
+  )
+    .bind(productId, image.path, image.altFa, row?.next ?? 0, image.width ?? null, image.height ?? null)
     .run();
 }
 

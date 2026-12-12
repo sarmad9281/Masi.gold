@@ -186,9 +186,40 @@
   /* ---------------- تازه‌سازی توکن CSRF فرم‌ها ---------------- */
   /* (توکن سمت سرور در فرم‌ها جاسازی می‌شود؛ اینجا فقط اطمینان از ارسال درست) */
 
+  /* ---------------- پیش‌نمایش عکس انتخابی (اختیاری، بدون تغییر فایل) ---------------- */
+  /* فایل فقط برای نمایش در مرورگر با URL.createObjectURL خوانده می‌شود؛
+     همان بایت‌ها به سرور می‌رود — هیچ crop/resize/compressی اینجا نیست. */
+  function bindUploadPreview() {
+    var input = document.getElementById("new_image_file");
+    var preview = document.querySelector("[data-upload-preview]");
+    if (!input || !preview) return;
+
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) {
+        preview.hidden = true;
+        preview.removeAttribute("src");
+        return;
+      }
+      if (preview.dataset.objectUrl) {
+        URL.revokeObjectURL(preview.dataset.objectUrl);
+      }
+      var url = URL.createObjectURL(file);
+      preview.dataset.objectUrl = url;
+      preview.src = url;
+      preview.alt = "پیش‌نمایش عکس انتخاب‌شده";
+      preview.hidden = false;
+    });
+
+    window.addEventListener("pagehide", function () {
+      if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+    });
+  }
+
   function init() {
     bindWeightPreview();
     bindSlugAutofill();
+    bindUploadPreview();
     bindDismissibleAlerts();
 
     // با هر بازگشت از bfcache، دکمه‌های قفل‌شده آزاد شوند

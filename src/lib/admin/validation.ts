@@ -6,6 +6,7 @@
  */
 
 import { validateAdminWeight } from "../weight";
+import { MEDIA_ID_RE } from "../media";
 
 export interface FieldError {
   field: string;
@@ -146,6 +147,14 @@ export function parseSiteUrl(value: unknown): ValidationResult<string> {
 export function parseImagePath(value: unknown): ValidationResult<string> {
   const raw = String(value ?? "").trim();
   if (!raw) return { ok: false, errors: [{ field: "path", message: "مسیر تصویر الزامی است." }] };
+
+  // رسانه‌ی آپلودی گالری (فاز ۶) — مسیر دقیقاً /media/<uuid> است و هیچ
+  // نرمال‌سازی مسیرِ تصاویر ریپو نباید رویش اعمال شود.
+  if (raw.startsWith("/media/")) {
+    const id = raw.slice("/media/".length);
+    if (MEDIA_ID_RE.test(id)) return { ok: true, data: `/media/${id.toLowerCase()}` };
+    return { ok: false, errors: [{ field: "path", message: "شناسه‌ی رسانه نامعتبر است." }] };
+  }
 
   let path = raw.replace(/\\/g, "/");
   if (!path.startsWith("/")) path = `/${path}`;

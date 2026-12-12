@@ -23,7 +23,7 @@ function Placeholder(t: string): SafeHtml {
 export function ProductCard(p: ProductWithImage, opts: { priority?: boolean; flag?: string } = {}): SafeHtml {
   const href = `/products/${p.slug}`;
   const weightFa = formatWeightFa(p.weight_soot);
-  const img = buildResponsiveImage(p.image_path, p.title_fa);
+  const img = buildResponsiveImage(p.image_path, p.title_fa, { width: p.image_width ?? null, height: p.image_height ?? null });
 
   return html`
     <article class="product-card" data-tilt-card>

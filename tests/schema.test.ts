@@ -149,3 +149,54 @@ describe("فاز ۳ — قرارداد کش تنظیمات", () => {
     expect(lockIndex).toBeLessThan(homeIndex);
   });
 });
+
+describe("فاز ۶ — رسانه‌ی گالری در D1", () => {
+  const sql = readAllSql();
+
+  it("جدول‌های product_media و product_media_chunks ساخته می‌شوند", () => {
+    expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS product_media\s*\(/i);
+    expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS product_media_chunks\s*\(/i);
+  });
+
+  it("ستون‌های product_media مطابق اسپک است", () => {
+    const block = sql.slice(
+      sql.indexOf("CREATE TABLE IF NOT EXISTS product_media"),
+      sql.indexOf("CREATE TABLE IF NOT EXISTS product_media_chunks"),
+    );
+    expect(block).toMatch(/id\s+TEXT PRIMARY KEY/i);
+    expect(block).toMatch(/content_type\s+TEXT NOT NULL/i);
+    expect(block).toMatch(/byte_size\s+INTEGER NOT NULL/i);
+    expect(block).toMatch(/created_at\s+TEXT NOT NULL/i);
+  });
+
+  it("قطعه‌ها کلید ترکیبی (media_id, seq) و BLOB بایت‌ها دارند", () => {
+    const block = sql.slice(sql.indexOf("CREATE TABLE IF NOT EXISTS product_media_chunks"));
+    expect(block).toMatch(/media_id\s+TEXT NOT NULL/i);
+    expect(block).toMatch(/seq\s+INTEGER NOT NULL/i);
+    expect(block).toMatch(/bytes\s+BLOB NOT NULL/i);
+    expect(block).toMatch(/PRIMARY KEY \(media_id, seq\)/i);
+  });
+
+  it("product_images ستون width و height گرفت", () => {
+    expect(sql).toMatch(/ALTER TABLE product_images ADD COLUMN width\s+INTEGER/i);
+    expect(sql).toMatch(/ALTER TABLE product_images ADD COLUMN height\s+INTEGER/i);
+  });
+
+  it("مایگریشن ۰۰۰۸ هیچ ستون قیمتی ندارد", () => {
+    const migration = readFileSync(join(ROOT, "migrations", "0008_gallery_media.sql"), "utf8")
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("--"))
+      .join("\n")
+      .toLowerCase();
+    for (const banned of ["price", "fee", "amount", "cost", "تومان", "ریال"]) {
+      expect(migration).not.toContain(banned);
+    }
+  });
+
+  it("سقف قطعه در کد ۱٬۹۰۰٬۰۰۰ است و زیر سقف ۲ مگابایتی D1", () => {
+    const source = readFileSync(join(ROOT, "src", "lib", "media.ts"), "utf8");
+    expect(source).toMatch(/CHUNK_SIZE = 1_900_000/);
+    expect(source).toMatch(/MAX_UPLOAD_BYTES = 25 \* 1024 \* 1024/);
+  });
+});
+

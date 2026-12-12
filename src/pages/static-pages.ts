@@ -19,7 +19,7 @@ function PageHero(opts: { eyebrow: string; title: SafeHtml | string; text: strin
 
 export function AboutPage(opts: { settings: SiteSettings; hero: ProductWithImage | undefined }): SafeHtml {
   const { hero } = opts;
-  const img = buildResponsiveImage(hero?.image_path, "پلاک طلای دست‌ساز Masi", { sizes: "(max-width: 900px) 100vw, 50vw" });
+  const img = buildResponsiveImage(hero?.image_path, "پلاک طلای دست‌ساز Masi", { sizes: "(max-width: 900px) 100vw, 50vw", width: hero?.image_width ?? null, height: hero?.image_height ?? null });
   return html`
     <div class="page-glow">
       <div class="container">

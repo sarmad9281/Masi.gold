@@ -38,9 +38,28 @@ database_id = "5770911f-b404-4309-8d15-7ceebe33b6c8"
 ### product_images
 - `id` INTEGER PK
 - `product_id` INTEGER FK → products
-- `path` TEXT NOT NULL — مسیر نسبی در `/public/images/products/{slug}/...`
-- `alt_fa` TEXT
+- `path` TEXT NOT NULL — مسیر نسبی؛ یا `/images/products/{slug}/...` (ریپو) یا `/media/{uuid}` (آپلود گالری — فاز ۶)
+- `alt_fa` TEXT — خالی بماند، در آپلود با `title_fa` پر می‌شود (a11y)
 - `sort` INTEGER DEFAULT 0
+- `width` INTEGER NULL — عرض اصلی تصویر (از هدر فایل، فاز ۶)
+- `height` INTEGER NULL — ارتفاع اصلی تصویر
+
+### product_media (فاز ۶ — آپلود گالری در D1)
+- `id` TEXT PK — `crypto.randomUUID()`
+- `content_type` TEXT NOT NULL — `image/jpeg` و…
+- `byte_size` INTEGER NOT NULL — طول دقیق فایل اصلی (برای `Content-Length`)
+- `created_at` TEXT NOT NULL
+
+### product_media_chunks (فاز ۶)
+- `media_id` TEXT NOT NULL
+- `seq` INTEGER NOT NULL — ۰، ۱، ۲…
+- `bytes` BLOB NOT NULL — حداکثر ۱٬۹۰۰٬۰۰۰ بایت
+- `PRIMARY KEY (media_id, seq)`
+
+> **چرا قطعه‌بندی؟** سقف D1 برای هر مقدار = ۲٬۰۰۰٬۰۰۰ بایت. عکس گوشی ۲–۸ مگابایت
+> است، پس به قطعه‌های ≤۱٬۹۰۰٬۰۰۰ شکسته و در `GET /media/:id` دوباره چسبانده می‌شود.
+> فایل **بایت‌به‌بایت** بدون تغییر می‌ماند. جزئیات سرو و اعتبارسنجی در
+> `docs/05-images-no-r2.md`.
 
 ### inquiries (در صورت نیاز به ثبت فرم — وگرنه فقط واتساپ)
 - `id` INTEGER PK
@@ -86,6 +105,7 @@ database_id = "5770911f-b404-4309-8d15-7ceebe33b6c8"
 
 ## ایندکس‌ها
 - `products(slug)`, `products(status, featured)`, `product_images(product_id, sort)`
+- `product_media_chunks(media_id, seq)` — خواندن مرتب قطعه‌ها (فاز ۶)
 - جستجو: FTS5 یا LIKE ساده در V1 (حجم کم است)
 
 ## بکاپ

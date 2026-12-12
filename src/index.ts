@@ -31,6 +31,7 @@ import { buildAdminRoutes } from "./routes/admin";
 import { buildOwnerRoutes } from "./routes/owner";
 import { buildAnalyticsRoutes } from "./routes/analytics";
 import { getSettingsCached } from "./lib/settings-cache";
+import { joinChunks, loadMedia, MEDIA_ID_RE } from "./lib/media";
 
 /**
  * Masi.gold — Worker (phase 2: storefront)
@@ -70,6 +71,61 @@ app.use("*", async (c, next) => {
 /* عمداً پیش از همه‌ی روت‌ها: صفحه‌ی تعمیرات باید روی هر مسیر عمومی و /admin
    اعمال شود، ولی /owner و دارایی‌های استاتیک آزاد بمانند. */
 app.use("*", siteLockGuard());
+
+/* ---------- سرو رسانه‌ی گالری (D1) ---------- */
+/**
+ * GET /media/:id — عکس آپلودی، **بایت‌به‌بایت** همان فایل انتخاب‌شده.
+ * کش لبه: caches.default (همان کش CDN) — پاسخ immutable.
+ * این روت عمومی است و مثل بقیه‌ی صفحات پشت قفل سایت است (سازگاری رفتار).
+ */
+app.get("/media/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!MEDIA_ID_RE.test(id)) return c.notFound();
+
+  const cache = caches.default;
+  const cacheKey = c.req.raw;
+
+  // ۱) کش لبه
+  // نکته: پاسخ کش‌شده هدرهای **immutable** دارد و middleware امنیتی بالادست
+  // نمی‌تواند هدرش را ست کند (TypeError: Can't modify immutable headers).
+  // پس روی hit یک Response تازه با همان بدنه و هدرها می‌سازیم.
+  const hit = await cache.match(cacheKey);
+  if (hit) {
+    return new Response(hit.body, {
+      status: hit.status,
+      headers: new Headers(hit.headers),
+    });
+  }
+
+  // ۲) خواندن از D1
+  const media = await loadMedia(c.env, id).catch(() => null);
+  if (!media) return c.notFound();
+
+  const body = joinChunks(media.chunks);
+
+  // اگر ردیف و قطعه‌ها ناسازگار بودند، پاسخ خراب نفرست
+  if (body.length !== media.byteSize) {
+    console.error(`media ${id}: expected ${media.byteSize} bytes, got ${body.length}`);
+    return c.notFound();
+  }
+
+  const response = new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": media.contentType,
+      "Content-Length": String(media.byteSize),
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+      // تصویر آپلودی سربرگ HTML نیست — جلوی فعال‌شدن slug/HTML را بگیر
+      "Content-Disposition": "inline",
+    },
+  });
+
+  // ۳) پر کردن کش لبه در پس‌زمینه
+  c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+
+  return response;
+});
 
 /* ---------- پنل‌ها (ورود پیش از نگهبان نقش) ---------- */
 app.route("/", buildAdminLoginRoutes());

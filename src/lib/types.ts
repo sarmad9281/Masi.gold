@@ -41,6 +41,8 @@ export interface Product {
 export interface ProductWithImage extends Product {
   image_path: string | null;
   image_alt: string | null;
+  image_width?: number | null;
+  image_height?: number | null;
   category_slug: string | null;
   category_name: string | null;
 }
@@ -51,6 +53,9 @@ export interface ProductImage {
   path: string;
   alt_fa: string | null;
   sort: number;
+  /** ابعاد اصلی تصویر — از هدر فایل در آپلود گالری (فاز ۶) */
+  width?: number | null;
+  height?: number | null;
 }
 
 export interface Setting {
