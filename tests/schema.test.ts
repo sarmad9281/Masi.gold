@@ -200,3 +200,62 @@ describe("فاز ۶ — رسانه‌ی گالری در D1", () => {
   });
 });
 
+describe("فاز ۷ — تنظیمات سازنده سایت", () => {
+  const sql = readAllSql();
+
+  it("مایگریشن ۰۰۰۹ هر چهار کلید اعتبار را درج می‌کند", () => {
+    for (const key of ["credit_text", "credit_whatsapp", "credit_instagram", "credit_telegram"]) {
+      expect(sql).toContain(`'${key}'`);
+    }
+  });
+
+  it("درج idempotent است (INSERT OR IGNORE، نه INSERT ساده)", () => {
+    const migration = readFileSync(join(ROOT, "migrations", "0009_credit_settings.sql"), "utf8")
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("--"))
+      .join("\n");
+    expect(migration).toMatch(/INSERT OR IGNORE INTO settings/i);
+    // هیچ INSERT بدون OR IGNORE/ON CONFLICT/REPLACE که دوباره‌اجرا را بشکند
+    const inserts = migration.match(/INSERT\s+(?!OR IGNORE|OR REPLACE)/gi);
+    expect(inserts).toBeNull();
+  });
+
+  it("پیش‌فرض‌ها مطابق خواسته‌ی کارفرما هستند", () => {
+    const migration = readFileSync(join(ROOT, "migrations", "0009_credit_settings.sql"), "utf8");
+    expect(migration).toContain("'ساخته شده توسط SARMAD'");
+    expect(migration).toContain("'989167347075'");
+    // تلگرام و اینستاگرام همان آیدی
+    const matches = migration.match(/'sarmad_fallahzadeh'/g) ?? [];
+    expect(matches.length).toBe(2);
+  });
+
+  it("مایگریشن ۰۰۰۹ هیچ ستون قیمتی ندارد", () => {
+    const migration = readFileSync(join(ROOT, "migrations", "0009_credit_settings.sql"), "utf8")
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("--"))
+      .join("\n")
+      .toLowerCase();
+    for (const banned of ["price", "fee", "amount", "cost", "تومان", "ریال"]) {
+      expect(migration).not.toContain(banned);
+    }
+  });
+
+  it("فوتر تنها جایی است که دکمه‌ی اعتبار را می‌سازد (یک منبع)", () => {
+    const layout = readFileSync(join(ROOT, "src", "components", "layout.ts"), "utf8");
+    expect(layout).toContain("data-credit-open");
+    expect(layout).toContain("credit-sheet");
+    // هیچ فایل صفحه‌ای دکمه را دستی نمی‌سازد
+    const pages = ["home.ts", "shop.ts", "product.ts", "static-pages.ts", "collection.ts", "cart.ts"];
+    for (const page of pages) {
+      const src = readFileSync(join(ROOT, "src", "pages", page), "utf8");
+      expect(src, page).not.toContain("data-credit-open");
+    }
+  });
+
+  it("تنظیمات اعتبار هرگز در پنل کارفرما نیست", () => {
+    const adminRoutes = readFileSync(join(ROOT, "src", "routes", "admin.ts"), "utf8");
+    expect(adminRoutes.toLowerCase()).not.toContain("credit_text");
+    expect(adminRoutes.toLowerCase()).not.toContain("credit_whatsapp");
+  });
+});
+

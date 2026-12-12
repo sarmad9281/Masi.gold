@@ -31,6 +31,7 @@ import { buildAdminRoutes } from "./routes/admin";
 import { buildOwnerRoutes } from "./routes/owner";
 import { buildAnalyticsRoutes } from "./routes/analytics";
 import { getSettingsCached } from "./lib/settings-cache";
+import { CREDIT_SETTINGS_FALLBACK } from "./lib/credit";
 import { joinChunks, loadMedia, MEDIA_ID_RE } from "./lib/media";
 
 /**
@@ -47,6 +48,7 @@ const FALLBACK_SETTINGS: SiteSettings = {
   whatsappNumber: "",
   instagram: "masi.gold",
   siteLocked: false,
+  ...CREDIT_SETTINGS_FALLBACK,
 };
 
 async function settingsOrFallback(env: Env): Promise<SiteSettings> {

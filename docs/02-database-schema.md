@@ -70,6 +70,10 @@ database_id = "5770911f-b404-4309-8d15-7ceebe33b6c8"
 ### settings (کلید-مقدار)
 - `key` TEXT PK, `value` TEXT
 - کلیدهای مورد نیاز: `whatsapp_number` (فقط عدد، بدون +)، `site_name`، `site_url` (برای ساخت لینک محصول در پیام واتساپ)
+- کلیدهای فاز ۷ (مایگریشن `0009_credit_settings.sql`): `credit_text` (جمله‌ی فوتر)،
+  `credit_whatsapp` (فقط ارقام)، `credit_instagram`، `credit_telegram` (آیدی یا URL).
+  پیش‌فرض‌ها با `INSERT OR IGNORE` درج می‌شوند. اگر ردیفی نبود، `getSettings` همان
+  پیش‌فرض‌ها را برمی‌گرداند.
 
 ### admin_users
 - `id` INTEGER PK

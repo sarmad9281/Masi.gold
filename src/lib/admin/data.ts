@@ -324,6 +324,32 @@ export async function updateSettings(env: Env, update: SettingsUpdate): Promise<
   );
 }
 
+/**
+ * ذخیره‌ی تنظیمات سازنده سایت (فاز ۷) — فقط از /owner/credit صدا زده می‌شود.
+ * upsert روی هر چهار کلید؛ مقادیر **قبل از رسیدن به این‌جا** اعتبارسنجی شده‌اند
+ * (scheme و آیدی) ولی این‌جا هم دوباره طول/نوع کنترل می‌شود.
+ */
+export async function updateCreditSettings(
+  env: Env,
+  input: { text: string; whatsapp: string; instagram: string; telegram: string },
+): Promise<void> {
+  const entries: [string, string][] = [
+    ["credit_text", input.text],
+    ["credit_whatsapp", input.whatsapp],
+    ["credit_instagram", input.instagram],
+    ["credit_telegram", input.telegram],
+  ];
+
+  await env.DB.batch(
+    entries.map(([key, value]) =>
+      env.DB.prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      ).bind(key, value),
+    ),
+  );
+}
+
 /** خواندن/نوشتن قفل سایت — فقط مسیر مالک */
 export async function setSiteLocked(env: Env, locked: boolean): Promise<void> {
   await env.DB.prepare(
