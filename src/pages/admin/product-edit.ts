@@ -106,7 +106,7 @@ export function AdminProductEditPage(opts: {
         ? Alert("error", errors.map((e) => e.message).join(" ") || "خطایی در فرم وجود دارد.")
         : ""}
 
-      <form class="admin-form" method="post" action="${action}" enctype="application/x-www-form-urlencoded" novalidate>
+      <form class="admin-form" method="post" action="${action}" enctype="multipart/form-data" novalidate>
         <div class="admin-split">
           <!-- ---------------- ستون اصلی ---------------- -->
           <div>
@@ -176,12 +176,12 @@ export function AdminProductEditPage(opts: {
             <section class="admin-card">
               <div class="admin-card-head">
                 <h2 class="admin-card-title">${ADMIN_ICONS.image}<span>تصاویر</span></h2>
-                <span class="admin-help" style="margin:0">فقط مسیر و متن جایگزین — فایل را در ریپو اضافه کنید</span>
+                <span class="admin-help" style="margin:0">عکس را از گالری انتخاب کنید — بایت‌به‌بایت بدون تغییر ذخیره می‌شود</span>
               </div>
               <div class="admin-card-body">
                 ${images.length === 0
                   ? html`<p class="admin-help" style="margin:0 0 .85rem">
-                      هنوز تصویری ثبت نشده. مسیر را مثل <code dir="ltr">/images/products/${values.slug || "slug"}/01.webp</code> وارد کنید.
+                      هنوز تصویری ثبت نشده. عکس را از گالری گوشی انتخاب کنید؛ همان فایل، با همان ابعاد و کیفیت اصلی ذخیره می‌شود.
                     </p>`
                   : html``}
 
@@ -189,7 +189,7 @@ export function AdminProductEditPage(opts: {
                   ${images.map(
                     (image, index) => html`
                       <div class="admin-image-row">
-                        <img src="${image.path}-400.webp" alt="${image.alt_fa ?? ""}" loading="lazy" width="56" height="56" onerror="this.style.visibility='hidden'">
+                        <img src="${image.path.startsWith("/media/") ? image.path : `${image.path}-400.webp`}" alt="${image.alt_fa ?? ""}" loading="lazy" width="56" height="56" onerror="this.style.visibility='hidden'">
                         <div class="admin-image-fields">
                           <input class="admin-input" name="image_path_${image.id}" value="${image.path}" placeholder="/images/products/slug/01.webp" dir="ltr" style="text-align:start" aria-label="مسیر تصویر ${index + 1}">
                           <input class="admin-input" name="image_alt_${image.id}" value="${image.alt_fa ?? ""}" placeholder="متن جایگزین فارسی" maxlength="200" aria-label="متن جایگزین تصویر ${index + 1}">
@@ -207,13 +207,18 @@ export function AdminProductEditPage(opts: {
                 </div>
 
                 <div class="admin-field" style="margin-block-start:.9rem">
-                  <label class="admin-label" for="new_image_path">افزودن تصویر جدید</label>
+                  <label class="admin-label" for="new_image_file">افزودن عکس از گالری</label>
+                  <p class="admin-help" id="new_image_file_help" style="margin:0 0 .5rem">
+                    عکس را از گالری انتخاب کنید؛ با همان سایز اصلی و بدون تغییر آپلود می‌شود.
+                  </p>
                   <div class="admin-image-row" style="grid-template-columns:minmax(0,1fr);padding:.6rem;background:var(--c-cream-deep)">
                     <div class="admin-image-fields">
-                      <input class="admin-input" id="new_image_path" name="new_image_path" placeholder="/images/products/${values.slug || "slug"}/02.webp" dir="ltr" style="text-align:start">
-                      <input class="admin-input" name="new_image_alt" placeholder="متن جایگزین فارسی" maxlength="200">
+                      <input class="admin-input" id="new_image_file" name="new_image_file" type="file" accept="image/*" aria-describedby="new_image_file_help">
+                      <input class="admin-input" name="new_image_alt" placeholder="متن جایگزین فارسی (اختیاری — خالی بماند، عنوان محصول می‌شود)" maxlength="200">
+                      <img data-upload-preview alt="" hidden style="max-inline-size:8rem;max-block-size:8rem;border-radius:.5rem;margin-block-start:.35rem">
                     </div>
                   </div>
+                  ${errorFor("new_image_file") ? html`<p class="admin-error-text" style="margin-block-start:.5rem">${errorFor("new_image_file")}</p>` : ""}
                 </div>
               </div>
             </section>

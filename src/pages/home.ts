@@ -14,7 +14,7 @@ import type { Category, ProductWithImage, SiteSettings } from "../lib/types";
  * هیچ قیمتی — فقط وزن با ارقام فارسی.
  */
 
-type CategoryWithCount = Category & { product_count: number; image_path: string | null };
+type CategoryWithCount = Category & { product_count: number; image_path: string | null; image_width?: number | null; image_height?: number | null };
 
 function HeroPiece(p: ProductWithImage | undefined): SafeHtml {
   if (!p?.image_path) {
@@ -22,7 +22,7 @@ function HeroPiece(p: ProductWithImage | undefined): SafeHtml {
       <div class="hero__piece-fallback"></div>
     </div>`;
   }
-  const img = buildResponsiveImage(p.image_path, "پلاک طلا", { sizes: "(max-width: 640px) 42vw, 240px" });
+  const img = buildResponsiveImage(p.image_path, "پلاک طلا", { sizes: "(max-width: 640px) 42vw, 240px", width: p.image_width ?? null, height: p.image_height ?? null });
   return html`
     <div class="hero__piece" aria-hidden="true">
       <img
@@ -130,7 +130,7 @@ export function HomePage(opts: {
           ? html`
             <div class="hero-fan" aria-label="پیش‌نمایش محصولات">
               ${fanCards.reverse().map((p, i) => {
-                const img = buildResponsiveImage(p.image_path, p.title_fa, { sizes: "(max-width: 640px) 34vw, 180px" });
+                const img = buildResponsiveImage(p.image_path, p.title_fa, { sizes: "(max-width: 640px) 34vw, 180px", width: p.image_width ?? null, height: p.image_height ?? null });
                 return html`
                   <a class="hero-fan__card" href="/products/${p.slug}" style="--i:${i}" aria-label="${p.title_fa} — ${formatWeightFa(p.weight_soot)}">
                     <span class="hero-fan__num">${toPersianDigits(i + 1)}</span>
@@ -185,7 +185,7 @@ export function HomePage(opts: {
 
         <div class="collection-layout">
           ${categories.slice(0, 3).map((c) => {
-            const img = buildResponsiveImage(c.image_path, c.name_fa, { sizes: "(max-width: 720px) 100vw, 40vw" });
+            const img = buildResponsiveImage(c.image_path, c.name_fa, { sizes: "(max-width: 720px) 100vw, 40vw", width: c.image_width ?? null, height: c.image_height ?? null });
             return html`
               <a class="collection-tile" href="/collections/${c.slug}">
                 ${img
@@ -237,7 +237,7 @@ export function HomePage(opts: {
         <div class="brand-story">
           <div class="brand-story__media">
             ${heroProduct?.image_path
-              ? html`<img src="${buildResponsiveImage(heroProduct.image_path, "پلاک طلا", { sizes: "(max-width: 900px) 100vw, 50vw" })?.src}" alt="پلاک طلای دست‌ساز Masi" width="900" height="810" loading="lazy" decoding="async">`
+              ? html`<img src="${buildResponsiveImage(heroProduct.image_path, "پلاک طلا", { sizes: "(max-width: 900px) 100vw, 50vw", width: heroProduct.image_width ?? null, height: heroProduct.image_height ?? null })?.src}" alt="پلاک طلای دست‌ساز Masi" width="900" height="810" loading="lazy" decoding="async">`
               : ""}
             <span class="brand-story__chip">${icons.sparkles} کنده‌کاری دست، خطاطی فارسی</span>
           </div>

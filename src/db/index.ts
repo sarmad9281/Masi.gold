@@ -10,7 +10,9 @@ import type { ProductWithImage, Category, SiteSettings, ProductImage, Product } 
 const PRODUCT_SELECT = `
   SELECT p.*, c.slug AS category_slug, c.name_fa AS category_name,
          (SELECT pi.path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort ASC, pi.id ASC LIMIT 1) AS image_path,
-         (SELECT pi.alt_fa FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort ASC, pi.id ASC LIMIT 1) AS image_alt
+         (SELECT pi.alt_fa FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort ASC, pi.id ASC LIMIT 1) AS image_alt,
+         (SELECT pi.width FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort ASC, pi.id ASC LIMIT 1) AS image_width,
+         (SELECT pi.height FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort ASC, pi.id ASC LIMIT 1) AS image_height
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
 `;

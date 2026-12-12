@@ -23,7 +23,12 @@ export function serializeJsonLd(data: JsonLd): string {
     .replace(/\u2029/g, "\\u2029");
 }
 
-/** آدرس مطلق تصویر محصول (برای OG و JSON-LD) */
+/**
+ * آدرس مطلق تصویر محصول (برای OG و JSON-LD).
+ * `dimensions` اختیاری است — برای مسیرهای `/media/<uuid>` (آپلود گالری) needed نیست،
+ * چون absoluteImageUrl فقط `src` را می‌خواهد و buildResponsiveImage برای آن مسیرها
+ * دقیقاً همان path را برمی‌گرداند.
+ */
 export function absoluteImageUrl(settings: SiteSettings, path: string | null | undefined): string | null {
   if (!path) return null;
   const img = buildResponsiveImage(path, "");

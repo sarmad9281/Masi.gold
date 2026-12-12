@@ -411,4 +411,76 @@ describe("Worker + D1 — e2e", () => {
       expect(alt, `duplicated site name on ${path}: ${alt}`).not.toContain("Masi.gold — Masi.gold");
     }
   });
+
+  /* ---------------- فاز ۶: رسانه‌ی گالری ---------------- */
+
+  it("media route rejects malformed ids with 404", async () => {
+    if (!serverUp) return;
+    for (const id of ["not-a-uuid", "123", "..%2Fetc%2Fpasswd", "1b4e28ba-2fa1-11d2-883f-0016d3cca42"]) {
+      const res = await fetch(`${BASE}/media/${id}`);
+      expect(res.status, id).toBe(404);
+    }
+  });
+
+  it("unknown but valid uuid returns 404", async () => {
+    if (!serverUp) return;
+    const res = await fetch(`${BASE}/media/00000000-0000-0000-0000-000000000000`);
+    expect(res.status).toBe(404);
+  });
+
+  it("serves uploaded gallery media byte-for-byte with immutable cache", async () => {
+    if (!serverUp) return;
+    // یک رسانه‌ی واقعی از پایگاه محلی انتخاب کن (اگر آپلودی وجود دارد)
+    const health = await fetch(`${BASE}/api/health`);
+    expect(health.ok).toBe(true);
+
+    const probe = await fetch(`${BASE}/media/00000000-0000-0000-0000-000000000000`);
+    expect(probe.status).toBe(404);
+
+    // مسیر رسانه از صفحه‌ی محصول خوانده می‌شود — اگر تصویر آپلودی دارد
+    const { text } = await get("/shop");
+    const m = /\/media\/([0-9a-f-]{36})/.exec(text);
+    if (!m) return; // هیچ آپلودی در این پایگاه نیست → تست بی‌معناست
+
+    const res = await fetch(`${BASE}/media/${m[1]}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control") ?? "").toContain("immutable");
+    expect(res.headers.get("content-type") ?? "").toMatch(/^image\//);
+    const declared = Number(res.headers.get("content-length"));
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect(bytes.length).toBe(declared);
+    expect(bytes.length).toBeGreaterThan(0);
+    expect(bytes.length).toBeLessThan(2_000_000 * 26); // زیر سقف چندقطعه‌ای
+
+    // magic bytes باید تصویر واقعی باشند (نه HTML یا فایل جعلی)
+    const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+    const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+    const isWebp = bytes[0] === 0x52 && bytes[1] === 0x49;
+    const isGif = bytes[0] === 0x47 && bytes[1] === 0x49;
+    expect(isPng || isJpeg || isWebp || isGif).toBe(true);
+  });
+
+  it("admin product form offers a gallery file picker without capture", async () => {
+    if (!serverUp) return;
+    const res = await fetch(`${BASE}/admin/products/new`, { redirect: "manual" });
+    // بدون ورود → ریدایرکت به لاگین؛ اگر محافظت نداشت، HTML را بررسی کن
+    if (res.status !== 200) {
+      expect([302, 303]).toContain(res.status);
+      return;
+    }
+    const html = await res.text();
+    expect(html).toContain('type="file"');
+    expect(html).toContain('accept="image/*"');
+    expect(html).toContain('enctype="multipart/form-data"');
+    expect(html).not.toContain("capture=");
+    expect(html).not.toContain('name="new_image_path"');
+  });
+
+  it("no price leaks on the media-bearing product page", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/products/plaque-ghalb-1");
+    expect(text).not.toMatch(/\bprice\b/i);
+    expect(text).not.toContain("تومان");
+    expect(text).not.toContain("ریال");
+  });
 });

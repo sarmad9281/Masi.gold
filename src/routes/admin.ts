@@ -39,6 +39,7 @@ import {
   parseWhatsappNumber,
 } from "../lib/admin/validation";
 import { slugTaken, slugify, uniqueSlug } from "../lib/admin/slug";
+import { storeUpload } from "../lib/media";
 import { AdminDashboardPage } from "../pages/admin/dashboard";
 import { AdminProductsPage } from "../pages/admin/products";
 import { AdminProductEditPage, productFormValues } from "../pages/admin/product-edit";
@@ -60,6 +61,10 @@ const NOTICES: Record<string, string> = {
 
 const ERRORS: Record<string, string> = {
   invalid: "اطلاعات وارد‌شده معتبر نیست.",
+  upload_too_big: "حجم عکس بیش از ۲۵ مگابایت است؛ عکس کوچک‌تری انتخاب کنید.",
+  upload_empty: "فایلی انتخاب نشده یا خالی است.",
+  upload_bad_type: "فایل انتخاب‌شده تصویر معتبر نیست (JPG، PNG، WebP، GIF یا HEIC).",
+  upload_failed: "ذخیره‌ی عکس انجام نشد؛ دوباره تلاش کنید.",
   slug: "ساخت اسلاگ یکتا ممکن نشد؛ دوباره تلاش کنید.",
   weight: "وزن وارد‌شده معتبر نیست.",
   notfound: "محصول پیدا نشد.",
@@ -184,7 +189,7 @@ export function buildAdminRoutes() {
    * (پلاک قلب → plaque-ghalb-2) — دقیقاً همان چیزی که اسپک می‌خواهد.
    */
   admin.post("/products/new", async (c) => {
-    const form = await readForm(c);
+    const { fields: form, files } = await readFormAndFiles(c);
     const settings = await getSettingsCached(c.env);
     const categories = await listCategoriesForAdmin(c.env);
 
@@ -224,10 +229,32 @@ export function buildAdminRoutes() {
       })), 400);
     }
 
+    // اعتبارسنجی فایل **قبل** از ساخت محصول تا با فایل بد، محصول نیمه‌کاره ساخته نشود
+    const upload = await handleImageUpload(c.env, files.new_image_file);
+    if (!upload.ok) {
+      const values = productFormValues(null, { autoSlug: slug });
+      applyFormToValues(values, form);
+      return c.html(
+        String(
+          AdminProductEditPage({
+            session: c.get("admin"),
+            settings,
+            mode: "new",
+            productId: null,
+            values,
+            images: [],
+            categories,
+            errors: [{ field: "new_image_file", message: ERRORS[upload.code] ?? ERRORS.upload_failed! }],
+          }),
+        ),
+        400,
+      );
+    }
+
     const productId = await saveProduct(c.env, built.data);
 
     // ایمپورت تصاویر جدید از همان فرم
-    await importNewImages(c.env, productId, form);
+    await importNewImages(c.env, productId, form, upload.data, built.data.titleFa);
 
     return c.redirect(backTo(`/admin/products/${productId}`, "notice", "created"), 303);
   });
@@ -267,7 +294,7 @@ export function buildAdminRoutes() {
     const id = parseId(c.req.param("id"));
     if (!id) return c.redirect(backTo("/admin/products", "error", "notfound"), 303);
 
-    const form = await readForm(c);
+    const { fields: form, files } = await readFormAndFiles(c);
     const settings = await getSettingsCached(c.env);
     const found = await getAdminProduct(c.env, id);
     const categories = await listCategoriesForAdmin(c.env);
@@ -297,7 +324,28 @@ export function buildAdminRoutes() {
 
     await saveProduct(c.env, built.data);
 
-    /* ---- تصاویر: ویرایش alt/مسیر، حذف تیک‌خورده، افزودن جدید ---- */
+    /* ---- تصاویر: ویرایش alt/مسیر، حذف تیک‌خورده، افزودن آپلود جدید ---- */
+    const upload = await handleImageUpload(c.env, files.new_image_file);
+    if (!upload.ok) {
+      const values = productFormValues(found.product);
+      applyFormToValues(values, form);
+      return c.html(
+        String(
+          AdminProductEditPage({
+            session: c.get("admin"),
+            settings,
+            mode: "edit",
+            productId: id,
+            values,
+            images: found.images,
+            categories,
+            errors: [{ field: "new_image_file", message: ERRORS[upload.code] ?? ERRORS.upload_failed! }],
+          }),
+        ),
+        400,
+      );
+    }
+
     const kept = found.images
       .filter((image) => String(form[`image_delete_${image.id}`] ?? "") !== "1")
       .map((image, index) => {
@@ -307,15 +355,19 @@ export function buildAdminRoutes() {
         return {
           path: parsedPath.ok ? parsedPath.data : image.path,
           altFa: parseOptionalText(altRaw, 200) ?? image.alt_fa,
+          // ابعاد تصاویر موجود از پایگاه حفظ می‌شود (فرم فقط path/alt دارد)
+          width: image.width ?? null,
+          height: image.height ?? null,
           sort: index,
         };
       });
 
-    const newPath = parseImagePath(form.new_image_path);
-    if (newPath.ok) {
+    if (upload.data) {
       kept.push({
-        path: newPath.data,
-        altFa: parseOptionalText(form.new_image_alt, 200),
+        path: upload.data.path,
+        altFa: parseOptionalText(form.new_image_alt, 200) ?? found.product.title_fa,
+        width: upload.data.width,
+        height: upload.data.height,
         sort: kept.length,
       });
     }
@@ -354,7 +406,25 @@ export function buildAdminRoutes() {
     const id = parseId(c.req.param("id"));
     if (!id) return c.redirect(backTo("/admin/products", "error", "notfound"), 303);
 
-    const form = await readForm(c);
+    const { fields: form, files } = await readFormAndFiles(c);
+
+    // مسیر دستی قدیمی هنوز پشتیبانی می‌شود (سازگاری با لینک‌های قبلی)
+    const upload = await handleImageUpload(c.env, files.image_file);
+    if (!upload.ok) return c.redirect(backTo(`/admin/products/${id}`, "error", upload.code), 303);
+
+    if (upload.data) {
+      const product = await c.env.DB.prepare("SELECT title_fa FROM products WHERE id = ?")
+        .bind(id)
+        .first<{ title_fa: string }>();
+      await addProductImage(c.env, id, {
+        path: upload.data.path,
+        altFa: parseOptionalText(form.alt_fa, 200) ?? product?.title_fa ?? null,
+        width: upload.data.width,
+        height: upload.data.height,
+      });
+      return c.redirect(backTo(`/admin/products/${id}`, "notice", "images"), 303);
+    }
+
     const path = parseImagePath(form.path);
     if (!path.ok) return c.redirect(backTo(`/admin/products/${id}`, "error", "invalid"), 303);
 
@@ -472,15 +542,62 @@ export function buildAdminRoutes() {
 
 /* ============================ ابزارهای داخلی ============================ */
 
-/** خواندن فرم به شیء ساده — فقط ورودی‌های متنی */
-async function readForm(c: { req: { parseBody: () => Promise<Record<string, unknown>> } }): Promise<Record<string, string>> {
+type ParsedBody = Record<string, unknown>;
+
+/** خواندن فرم به شیء ساده — فقط ورودی‌های متنی (رفتار قبلی، دست‌نخورده) */
+async function readForm(c: { req: { parseBody: () => Promise<ParsedBody> } }): Promise<Record<string, string>> {
   const body = await c.req.parseBody();
+  return fieldsOf(body);
+}
+
+/**
+ * خواندن هم‌زمان فیلدهای متنی و فایل‌ها.
+ * `readForm` قدیمی دست‌نخورده ماند تا رفتار بقیه‌ی هندلرها عوض نشود؛
+ * این helper فقط جایی استفاده می‌شود که آپلود فایل داریم.
+ */
+async function readFormAndFiles(
+  c: { req: { parseBody: () => Promise<ParsedBody> } },
+): Promise<{ fields: Record<string, string>; files: Record<string, File> }> {
+  const body = await c.req.parseBody();
+  const files: Record<string, File> = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (value instanceof File) files[key] = value;
+  }
+  return { fields: fieldsOf(body), files };
+}
+
+/** ساخت شیء متنی؛ برای فایل‌ها فقط نام نگه داشته می‌شود (سازگاری با کد قبلی) */
+function fieldsOf(body: ParsedBody): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(body)) {
     if (typeof value === "string") out[key] = value;
     else if (value instanceof File) out[key] = value.name;
   }
   return out;
+}
+
+/**
+ * آپلود فایل انتخاب‌شده از گالری به D1.
+ * - `file` می‌تواند undefined باشد (کاربر فایلی انتخاب نکرده) → ok با data: null
+ * - `storeUpload` همه‌ی اعتبارسنجی‌ها را انجام می‌دهد (حجم، type، magic bytes)
+ * - فایل **بایت‌به‌بایت** ذخیره می‌شود؛ هیچ تغییری روی آن داده نمی‌شود
+ */
+async function handleImageUpload(
+  env: Env,
+  file: File | undefined,
+): Promise<{ ok: true; data: { path: string; width: number | null; height: number | null; contentType: string } | null } | { ok: false; code: string }> {
+  if (!file || !file.size) return { ok: true, data: null };
+  const stored = await storeUpload(env, file);
+  if (!stored.ok) return { ok: false, code: stored.code };
+  return {
+    ok: true,
+    data: {
+      path: stored.data.path,
+      width: stored.data.width,
+      height: stored.data.height,
+      contentType: stored.data.contentType,
+    },
+  };
 }
 
 /** کپی ورودی‌های فرم روی مقادیر صفحه (برای نمایش مجدد با خطا) */
@@ -499,12 +616,20 @@ function applyFormToValues(
   values.featured = parseCheckbox(form.featured) || String(form.featured ?? "") === "1";
 }
 
-/** افزودن تصاویر جدیدی که همراه فرم آمده‌اند */
-async function importNewImages(env: Env, productId: number, form: Record<string, string>): Promise<void> {
-  const path = parseImagePath(form.new_image_path);
-  if (!path.ok) return;
+/** افزودن تصویر آپلودی که همراه فرم آمده است */
+async function importNewImages(
+  env: Env,
+  productId: number,
+  form: Record<string, string>,
+  uploaded: { path: string; width: number | null; height: number | null } | null,
+  productTitle: string,
+): Promise<void> {
+  if (!uploaded) return;
   await addProductImage(env, productId, {
-    path: path.data,
-    altFa: parseOptionalText(form.new_image_alt, 200),
+    path: uploaded.path,
+    // alt خالی → عنوان محصول (الزام a11y اسپک)
+    altFa: parseOptionalText(form.new_image_alt, 200) ?? productTitle,
+    width: uploaded.width,
+    height: uploaded.height,
   });
 }

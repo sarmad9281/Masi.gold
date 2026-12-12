@@ -23,7 +23,7 @@ export function ProductPage(opts: {
 }): SafeHtml {
   const { settings, product: p, images, related } = opts;
   const weightFa = formatWeightFa(p.weight_soot);
-  const hero = buildResponsiveImage(p.image_path, p.title_fa, { sizes: "(max-width: 959px) 100vw, 46vw" });
+  const hero = buildResponsiveImage(p.image_path, p.title_fa, { sizes: "(max-width: 959px) 100vw, 46vw", width: p.image_width ?? null, height: p.image_height ?? null });
 
   /* قالب پیام دقیقاً از ماژول مشترک (docs/04) — تک‌قلمی، با لینک مطلق */
   const waText = buildSingleProductQuote(
@@ -105,8 +105,8 @@ export function ProductPage(opts: {
             ? html`
               <div class="pdp-thumbs" role="group" aria-label="گالری تصاویر">
                 ${images.map((img, i) => {
-                  const ri = buildResponsiveImage(img.path, img.alt_fa ?? p.title_fa, { sizes: "64px" });
-                  const full = buildResponsiveImage(img.path, img.alt_fa ?? p.title_fa, { sizes: "(max-width: 959px) 100vw, 46vw" });
+                  const ri = buildResponsiveImage(img.path, img.alt_fa ?? p.title_fa, { sizes: "64px", width: img.width ?? null, height: img.height ?? null });
+                  const full = buildResponsiveImage(img.path, img.alt_fa ?? p.title_fa, { sizes: "(max-width: 959px) 100vw, 46vw", width: img.width ?? null, height: img.height ?? null });
                   return html`
                     <button type="button" class="${i === 0 ? "is-active" : ""}" data-thumb data-full-src="${full?.src ?? img.path}" data-full-srcset="${full?.srcset ?? ""}" aria-label="تصویر ${toPersianDigits(i + 1)}">
                       <img src="${ri?.src ?? img.path}" alt="${img.alt_fa ?? p.title_fa}" width="64" height="64" loading="lazy" decoding="async">

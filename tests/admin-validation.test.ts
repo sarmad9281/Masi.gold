@@ -237,6 +237,39 @@ describe("مسیر تصویر", () => {
   it("خالی را رد می‌کند", () => {
     expect(parseImagePath("").ok).toBe(false);
   });
+
+  /* ---------- فاز ۶: مسیر رسانه‌ی آپلودی ---------- */
+
+  it("مسیر /media/<uuid> را دست‌نخورده برمی‌گرداند", () => {
+    const id = "1b4e28ba-2fa1-11d2-883f-0016d3cca427";
+    const result = parseImagePath(`/media/${id}`);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data).toBe(`/media/${id}`);
+  });
+
+  it("مسیر /media را به /images/products نرمال نمی‌کند", () => {
+    const result = parseImagePath("/media/1B4E28BA-2FA1-11D2-883F-0016D3CCA427");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.startsWith("/media/")).toBe(true);
+      expect(result.data).not.toContain("/images/");
+      // حروف کوچک یکسان می‌شوند تا کش و دیتابیس یکی ببینند
+      expect(result.data).toBe("/media/1b4e28ba-2fa1-11d2-883f-0016d3cca427");
+    }
+  });
+
+  it("شناسه‌ی نامعتبر در /media را رد می‌کند", () => {
+    for (const bad of [
+      "/media/",
+      "/media/not-a-uuid",
+      "/media/1b4e28ba-2fa1-11d2-883f-0016d3cca42",
+      "/media/1b4e28ba-2fa1-11d2-883f-0016d3cca427.svg",
+      "/media/../etc/passwd",
+      "/media/1b4e28ba-2fa1-11d2-883f-0016d3cca427/extra",
+    ]) {
+      expect(parseImagePath(bad).ok, bad).toBe(false);
+    }
+  });
 });
 
 describe("ابزارهای عمومی", () => {
