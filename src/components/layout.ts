@@ -141,13 +141,28 @@ export function Page(opts: {
   settings: SiteSettings;
   body: string | SafeHtml;
   noIndex?: boolean;
+  /** اسکریپت‌های اضافه — مسیرهایی که به `.js` ختم می‌شوند classic و
+   *  بقیه (مثل `/js/cart-page.js`) می‌توانند module باشند */
   scripts?: string[];
+  /** اسکریپت‌های ES module (import/export دارند) */
+  moduleScripts?: string[];
   /** JSON-LD (بدون قیمت) — شیء یا رشته */
   jsonLd?: string;
   /** کلاس اضافه روی body */
   bodyClass?: string;
 }): SafeHtml {
-  const { title, description, currentPath, settings, body, noIndex = false, scripts = [], jsonLd, bodyClass = "" } = opts;
+  const {
+    title,
+    description,
+    currentPath,
+    settings,
+    body,
+    noIndex = false,
+    scripts = [],
+    moduleScripts = [],
+    jsonLd,
+    bodyClass = "",
+  } = opts;
   const fullTitle = title === settings.siteName ? title : `${title} | ${settings.siteName}`;
   return html`<!doctype html>
 <html lang="fa" dir="rtl" class="no-js">
@@ -174,7 +189,7 @@ export function Page(opts: {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${jsonLd ? html`<script type="application/ld+json">${jsonLd}</script>` : ""}
 </head>
-<body class="${bodyClass}" data-page="${currentPath}" data-wa-number="${settings.whatsappNumber}">
+<body class="${bodyClass}" data-page="${currentPath}" data-wa-number="${settings.whatsappNumber}" data-site-url="${settings.siteUrl}">
   <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
   <script>document.documentElement.classList.remove('no-js');</script>
   ${SiteHeader({ currentPath, settings })}
@@ -184,8 +199,9 @@ export function Page(opts: {
   ${SiteFooter(settings)}
   ${MobileNav(currentPath)}
   <div class="toast" data-toast role="status" aria-live="polite"></div>
-  <script src="/js/app.js?v=2" defer></script>
-  ${scripts.map((src) => html`<script src="${src}?v=2" defer></script>`)}
+  <script src="/js/app.js?v=3" defer></script>
+  ${scripts.map((src) => html`<script src="${src}?v=3" defer></script>`)}
+  ${moduleScripts.map((src) => html`<script type="module" src="${src}?v=3"></script>`)}
 </body>
 </html>`;
 }

@@ -477,9 +477,11 @@
   function renderCartCount(items) {
     var count = cartCount(items);
     var nodes = document.querySelectorAll("[data-cart-count]");
+    var label = count > 99 ? toFa(99) + "+" : toFa(count);
     for (var i = 0; i < nodes.length; i++) {
-      nodes[i].textContent = toFa(count);
+      nodes[i].textContent = label;
       nodes[i].classList.toggle("is-visible", count > 0);
+      nodes[i].classList.toggle("is-wide", count > 99);
     }
   }
 
@@ -533,6 +535,7 @@
     }
 
     addToCart({
+      productId: Number(btn.getAttribute("data-product-id")) || null,
       slug: btn.getAttribute("data-slug") || "",
       title: btn.getAttribute("data-title") || "",
       weightSoot: Number(btn.getAttribute("data-weight") || "0"),
@@ -618,133 +621,7 @@
   }
 
 
-  /* ============ صفحه‌ی سبد (رندر از localStorage) ============ */
-  (function cartPage() {
-    var root = document.querySelector("[data-cart-root]");
-    if (!root) return;
-    var emptyBox = document.querySelector("[data-cart-empty]");
-    var summary = document.querySelector("[data-cart-summary]");
-    var tpl = document.getElementById("cart-item-tpl");
-    var waBtn = document.querySelector("[data-cart-wa]");
-    var waNumber = (document.body.getAttribute("data-wa-number") || "").replace(/[^\d]/g, "");
-
-    function moneyFree(n) {
-      return toFa(n);
-    }
-
-    function cartMessage(items) {
-      var lines = ["سلام، وقت بخیر.", "از سایت Masi.gold این محصولات را برای استعلام قیمت انتخاب کرده‌ام:", ""];
-      items.forEach(function (it, i) {
-        lines.push(
-          toFa(i + 1) + ". " + it.title + " — وزن: " + weightFa(it.weightSoot) + " — تعداد: " + toFa(it.quantity)
-        );
-      });
-      lines.push("");
-      lines.push("لطفاً قیمت روز و شرایط ارسال را اعلام بفرمایید.");
-      return lines.join("\n");
-    }
-
-    function render() {
-      var items = readCart();
-      root.innerHTML = "";
-
-      if (!items.length) {
-        root.hidden = true;
-        if (emptyBox) emptyBox.hidden = false;
-        if (summary) summary.hidden = true;
-        return;
-      }
-
-      if (emptyBox) emptyBox.hidden = true;
-      root.hidden = false;
-      if (summary) summary.hidden = false;
-
-      items.forEach(function (it, index) {
-        var node = tpl.content.firstElementChild.cloneNode(true);
-
-        var link = node.querySelector("[data-item-link]");
-        var img = node.querySelector("[data-item-img]");
-        var titleEl = node.querySelector("[data-item-title]");
-        var weightEl = node.querySelector("[data-item-weight]");
-        var qtyEl = node.querySelector("[data-item-qty]");
-
-        link.href = "/products/" + it.slug;
-        titleEl.href = "/products/" + it.slug;
-        titleEl.textContent = it.title;
-        weightEl.textContent = weightFa(it.weightSoot);
-        qtyEl.textContent = toFa(it.quantity);
-
-        if (it.image) {
-          var base = it.image.replace(/\/01$/, "/01");
-          img.src = base + "-400.webp";
-          img.srcset = base + "-400.webp 400w, " + base + "-800.webp 800w";
-          img.sizes = "96px";
-          img.alt = it.alt || it.title;
-        } else {
-          img.remove();
-          link.style.background = "var(--g-gold-metal)";
-        }
-
-        node.querySelector("[data-item-minus]").addEventListener("click", function () {
-          var arr = readCart();
-          arr[index].quantity = Math.max(1, arr[index].quantity - 1);
-          writeCart(arr);
-          render();
-          renderCartCount(arr);
-        });
-
-        node.querySelector("[data-item-plus]").addEventListener("click", function () {
-          var arr = readCart();
-          arr[index].quantity = Math.min(20, arr[index].quantity + 1);
-          writeCart(arr);
-          render();
-          renderCartCount(arr);
-        });
-
-        node.querySelector("[data-item-remove]").addEventListener("click", function () {
-          var arr = readCart();
-          var removed = arr.splice(index, 1)[0];
-          writeCart(arr);
-          render();
-          renderCartCount(arr);
-          if (removed) toast("«" + removed.title + "» از سبد حذف شد.");
-        });
-
-        root.appendChild(node);
-      });
-
-      var totalQty = items.reduce(function (n, it) {
-        return n + it.quantity;
-      }, 0);
-      var totalNode = document.querySelector("[data-cart-total-qty]");
-      if (totalNode) totalNode.textContent = moneyFree(totalQty);
-
-      /* لینک واتساپ: با شماره تنظیم‌شده پیام آماده، بدون شماره → صفحه تماس */
-      if (waBtn) {
-        if (waNumber) {
-          waBtn.href = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(cartMessage(items));
-          waBtn.target = "_blank";
-          waBtn.rel = "noopener";
-        } else {
-          waBtn.href = "/contact";
-        }
-      }
-    }
-
-    var clearBtn = document.querySelector("[data-cart-clear]");
-    if (clearBtn) {
-      clearBtn.addEventListener("click", function () {
-        if (!readCart().length) return;
-        writeCart([]);
-        render();
-        renderCartCount([]);
-        toast("سبد استعلام پاک شد.");
-      });
-    }
-
-    render();
-    window.addEventListener("masi:cart", render);
-  })();
+  /* منطق صفحه سبد در public/js/cart-page.js است (باندل مشترک با Worker) */
 
   /* پیام واتساپ برای دکمه‌ی سبد در هدر/فهرست: شماره از متغیر سراسری صفحه */
   (function cartLinks() {

@@ -5,6 +5,7 @@ import { buildResponsiveImage } from "../lib/images";
 import { ProductCard } from "../components/product-card";
 import { goldDust } from "../components/ornament";
 import { waHref } from "../components/layout";
+import { buildSingleProductQuote } from "../lib/whatsapp";
 import type { ProductImage, ProductWithImage, SiteSettings } from "../lib/types";
 
 /**
@@ -24,11 +25,12 @@ export function ProductPage(opts: {
   const weightFa = formatWeightFa(p.weight_soot);
   const hero = buildResponsiveImage(p.image_path, p.title_fa, { sizes: "(max-width: 959px) 100vw, 46vw" });
 
-  const waText =
-    `سلام، وقت بخیر.\nبرای این محصول درخواست استعلام قیمت دارم:\n\n` +
-    `▫️ ${p.title_fa}\nوزن: ${weightFa}\nتعداد: ۱ عدد\n` +
-    `لینک: ${settings.siteUrl}/products/${p.slug}\n\n` +
-    `لطفاً قیمت روز و شرایط سفارش را اعلام بفرمایید.`;
+  /* قالب پیام دقیقاً از ماژول مشترک (docs/04) — تک‌قلمی، با لینک مطلق */
+  const waText = buildSingleProductQuote(
+    { slug: p.slug, title: p.title_fa, weightSoot: p.weight_soot },
+    { siteUrl: settings.siteUrl, whatsappNumber: settings.whatsappNumber },
+  );
+
   const wa = waHref(settings, waText);
 
   // اگر چند عکس ثبت شده باشد، گالری نمایش داده می‌شود
@@ -160,6 +162,7 @@ export function ProductPage(opts: {
                 type="button"
                 class="btn btn-primary"
                 data-quick-add
+                data-product-id="${p.id}"
                 data-slug="${p.slug}"
                 data-title="${p.title_fa}"
                 data-weight="${p.weight_soot}"
@@ -197,6 +200,7 @@ export function ProductPage(opts: {
         type="button"
         class="btn btn-primary"
         data-quick-add
+        data-product-id="${p.id}"
         data-slug="${p.slug}"
         data-title="${p.title_fa}"
         data-weight="${p.weight_soot}"

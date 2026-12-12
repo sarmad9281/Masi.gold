@@ -138,4 +138,65 @@ describe("Worker + D1 — e2e", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
   });
+
+  /* ---------------- فاز ۳: سبد و واتساپ ---------------- */
+
+  it("cart page ships the shared module bundles (message + weight)", async () => {
+    if (!serverUp) return;
+    const { status, text } = await get("/cart");
+    expect(status).toBe(200);
+    // اسکریپت ماژول سبد (فرمت پیام مشترک با Worker)
+    expect(text).toContain('type="module"');
+    expect(text).toContain("cart-page.js");
+    // تنظیمات لازم برای ساخت لینک مطلق و پیام
+    expect(text).toMatch(/data-site-url="https?:\/\/[^"]+"/);
+    expect(text).toContain("data-wa-number=");
+    // وزن کل و تعداد در پوسته‌ی SSR وجود دارند (JS پر می‌کند)
+    expect(text).toContain("data-cart-total-weight");
+    expect(text).toContain("data-cart-total-qty");
+    // دکمه کپی جایگزین
+    expect(text).toContain("data-cart-copy");
+    expect(text).toContain("کپی متن استعلام");
+  });
+
+  it("cart page has no price anywhere", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/cart");
+    expect(text).not.toMatch(/تومان|ریال/);
+    expect(text).not.toMatch(/data-cart-total-price/);
+  });
+
+  it("serves the generated whatsapp module with the spec template", async () => {
+    if (!serverUp) return;
+    const { status, text, headers } = await get("/js/whatsapp.js");
+    expect(status).toBe(200);
+    expect(headers.get("content-type") ?? "").toMatch(/javascript/);
+    // قالب باید در ماژول خروجی باشد (ساخته‌شده از منبع مشترک)
+    expect(text).toContain("buildQuoteMessage");
+    expect(text).toContain("products/");
+  });
+
+  it("serves the generated weight module", async () => {
+    if (!serverUp) return;
+    const { status, text } = await get("/js/weight-core.js");
+    expect(status).toBe(200);
+    expect(text).toContain("formatWeightFa");
+    expect(text).toContain("SOOT_PER_GRAM");
+  });
+
+  it("PDP whatsapp CTA includes the product link and weight (or falls back to contact)", async () => {
+    if (!serverUp) return;
+    const { status, text } = await get("/products/plaque-ghalb-1");
+    expect(status).toBe(200);
+    // اگر شماره تنظیم شده باشد: لینک wa.me با لینک محصول
+    if (text.includes("wa.me/")) {
+      const href = /href="(https:\/\/wa\.me\/[^"]+)"/.exec(text)?.[1] ?? "";
+      const decoded = decodeURIComponent(href.replace(/&amp;/g, "&"));
+      expect(decoded).toContain("/products/plaque-ghalb-1");
+      expect(decoded).toContain("وزن:");
+    } else {
+      // بدون شماره: محافظ → صفحه تماس
+      expect(text).toContain('href="/contact"');
+    }
+  });
 });
