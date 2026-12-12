@@ -175,7 +175,7 @@ export function ProductPage(opts: {
               </button>
             </div>
 
-            <a class="pdp-wa" href="${wa}" ${settings.whatsappNumber ? html`target="_blank" rel="noopener"` : ""}>
+            <a class="pdp-wa" href="${wa}" data-inquiry-cta ${settings.whatsappNumber ? html`target="_blank" rel="noopener"` : ""}>
               ${icons.whatsapp}
               استعلام همین قطعه در واتساپ
             </a>

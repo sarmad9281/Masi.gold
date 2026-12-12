@@ -150,6 +150,8 @@ export function Page(opts: {
   jsonLd?: string;
   /** کلاس اضافه روی body */
   bodyClass?: string;
+  /** شناسه محصول — برای رویداد‌نگاری صفحه محصول */
+  productId?: number;
 }): SafeHtml {
   const {
     title,
@@ -162,6 +164,7 @@ export function Page(opts: {
     moduleScripts = [],
     jsonLd,
     bodyClass = "",
+    productId,
   } = opts;
   const fullTitle = title === settings.siteName ? title : `${title} | ${settings.siteName}`;
   return html`<!doctype html>
@@ -189,7 +192,7 @@ export function Page(opts: {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${jsonLd ? html`<script type="application/ld+json">${jsonLd}</script>` : ""}
 </head>
-<body class="${bodyClass}" data-page="${currentPath}" data-wa-number="${settings.whatsappNumber}" data-site-url="${settings.siteUrl}">
+<body class="${bodyClass}" data-page="${currentPath}" data-wa-number="${settings.whatsappNumber}" data-site-url="${settings.siteUrl}"${productId ? html` data-product-id="${productId}"` : ""}>
   <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
   <script>document.documentElement.classList.remove('no-js');</script>
   ${SiteHeader({ currentPath, settings })}
@@ -200,6 +203,7 @@ export function Page(opts: {
   ${MobileNav(currentPath)}
   <div class="toast" data-toast role="status" aria-live="polite"></div>
   <script src="/js/app.js?v=3" defer></script>
+  <script src="/js/analytics.js?v=1" defer></script>
   ${scripts.map((src) => html`<script src="${src}?v=3" defer></script>`)}
   ${moduleScripts.map((src) => html`<script type="module" src="${src}?v=3"></script>`)}
 </body>

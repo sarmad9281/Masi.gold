@@ -217,6 +217,7 @@ export async function getSettings(db: D1Database): Promise<SiteSettings> {
     siteUrl: (map.get("site_url") ?? "https://masi.gold").replace(/\/+$/, ""),
     whatsappNumber: (map.get("whatsapp_number") ?? "").replace(/[^\d]/g, ""),
     instagram: map.get("instagram") ?? "masi.gold",
+    siteLocked: map.get("site_locked") === "1",
   };
 }
 
