@@ -299,4 +299,116 @@ describe("Worker + D1 — e2e", () => {
     const { text } = await get("/");
     expect(text).toContain("/js/analytics.js");
   });
+
+  /* ---------------- فاز ۵: سئو و لانچ ---------------- */
+
+  it("every public page has a valid, unescaped JSON-LD graph", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/shop", "/about", "/faq", "/contact", "/custom-order", "/products/plaque-ghalb-1"]) {
+      const { text } = await get(path);
+      const match = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(text);
+      expect(match, `missing JSON-LD on ${path}`).toBeTruthy();
+      const raw = match?.[1] ?? "";
+      // نباید HTML-escape شده باشد
+      expect(raw).not.toContain("&quot;");
+      const parsed = JSON.parse(raw);
+      expect(parsed["@context"]).toBe("https://schema.org");
+      const types = parsed["@graph"].map((n: { "@type": string }) => n["@type"]);
+      expect(types).toContain("Organization");
+      expect(types).toContain("WebSite");
+    }
+  });
+
+  it("product JSON-LD is type Product with integer soot weight and no price", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/products/plaque-ghalb-1");
+    const raw = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(text)?.[1] ?? "";
+    expect(raw).not.toBe("");
+    const graph = JSON.parse(raw)["@graph"];
+    const product = graph.find((n: { "@type": string }) => n["@type"] === "Product");
+    expect(product).toBeTruthy();
+    expect(product.weight.value).toBe(1750);
+    expect(product.weight.unitText).toBe("۱ گرم و ۷۵۰ سوت");
+    expect(Number.isInteger(product.weight.value)).toBe(true);
+    expect(raw.toLowerCase()).not.toContain("price");
+    expect(raw).not.toContain("offers");
+  });
+
+  it("faq page exposes FAQPage structured data", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/faq");
+    const raw = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(text)?.[1] ?? "";
+    expect(raw).not.toBe("");
+    const types = JSON.parse(raw)["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(types).toContain("FAQPage");
+  });
+
+  it("every public page carries og:image and canonical", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/shop", "/about", "/products/plaque-ghalb-1"]) {
+      const { text } = await get(path);
+      expect(text, `og:image missing on ${path}`).toContain('property="og:image"');
+      expect(text).toContain('name="twitter:image"');
+      expect(text, `canonical missing on ${path}`).toContain('rel="canonical"');
+      expect(text).toContain('og:locale" content="fa_IR"');
+    }
+  });
+
+  it("serves a valid sitemap including products and collections", async () => {
+    if (!serverUp) return;
+    const { status, text } = await get("/sitemap.xml");
+    expect(status).toBe(200);
+    expect(text).toContain("<urlset");
+    expect(text).toContain("/products/plaque-ghalb-1");
+    expect(text).toContain("/collections/plaque");
+    expect(text).toContain("<changefreq>");
+    // تعداد URLها منطقی است
+    const urls = text.match(/<url>/g) ?? [];
+    expect(urls.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("robots.txt blocks panels and points to the sitemap", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/robots.txt");
+    expect(text).toContain("Disallow: /admin");
+    expect(text).toContain("Disallow: /owner");
+    expect(text).toContain("Disallow: /api/");
+    expect(text).toMatch(/Sitemap: https?:\/\/.*\/sitemap\.xml/);
+  });
+
+  it("serves the OG share image", async () => {
+    if (!serverUp) return;
+    const res = await fetch(BASE + "/images/og-default.webp");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type") ?? "").toContain("image/webp");
+  });
+
+  it("all product images declare alt text", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/shop", "/collections/plaque", "/products/plaque-ghalb-1"]) {
+      const { text } = await get(path);
+      const imgs = text.match(/<img[^>]*>/g) ?? [];
+      for (const tag of imgs) {
+        expect(tag, `img without alt on ${path}: ${tag.slice(0, 60)}`).toContain("alt=");
+      }
+    }
+  });
+
+  it("pages ship self-hosted subset fonts, not Google Fonts", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/");
+    expect(text).toContain("/fonts/Vazirmatn-Variable.woff2");
+    expect(text).toContain('rel="preload"');
+    expect(text).not.toContain("fonts.googleapis.com");
+  });
+
+  it("og:image:alt never repeats the site name", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/shop", "/about", "/contact"]) {
+      const { text } = await get(path);
+      const alt = /<meta property="og:image:alt" content="([^"]*)">/.exec(text)?.[1] ?? "";
+      expect(alt.length).toBeGreaterThan(10);
+      expect(alt, `duplicated site name on ${path}: ${alt}`).not.toContain("Masi.gold — Masi.gold");
+    }
+  });
 });

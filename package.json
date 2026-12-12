@@ -21,7 +21,8 @@
     "build:client": "node scripts/build-client.mjs",
     "verify": "npm run build:client && npm run typecheck && npm run test && npm run check:no-price",
     "preview:images": "node scripts/screenshot.mjs",
-    "db:seed:admin": "node scripts/seed-admin.mjs"
+    "db:seed:admin": "node scripts/seed-admin.mjs",
+    "db:backup": "node scripts/backup-d1.mjs"
   },
   "dependencies": {
     "hono": "4.13.24"

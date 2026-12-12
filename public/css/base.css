@@ -8,15 +8,18 @@
   src: url("/fonts/Vazirmatn-Variable.woff2") format("woff2-variations");
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
+/* Estedad — فقط تیترها. با `optional` اگر فونت در پنجره‌ی اول نرسد،
+   همان fallback برای این بازدید می‌ماند (بدون swap دیرهنگام = بدون CLS).
+   فونت پیش‌بارگذاری و یک‌ساله کش می‌شود، پس بازدیدهای بعدی همیشه Estedad دارند. */
 @font-face {
   font-family: "Estedad";
   src: url("/fonts/Estedad-Variable.woff2") format("woff2-variations");
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* Peyda — تجاری؛ غیرفعال تا وقتی فایل لایسنس‌دار قرار گیرد.

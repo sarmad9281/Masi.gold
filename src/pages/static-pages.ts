@@ -63,7 +63,7 @@ export function AboutPage(opts: { settings: SiteSettings; hero: ProductWithImage
   `;
 }
 
-const FAQS = [
+export const FAQS: { q: string; a: string }[] = [
   {
     q: "طلای Masi اصالت دارد؟",
     a: "بله. تمام قطعات از طلای زرد ۱۸ عیار هستند و همراه هر سفارش شناسنامه‌ی اصالت و فاکتور رسمی ارائه می‌شود.",
@@ -188,15 +188,15 @@ export function CustomOrderPage(opts: { settings: SiteSettings }): SafeHtml {
 
         <div class="steps-flow" style="margin-block:var(--sp-8) var(--sp-10)">
           <div class="step-card" data-step-num="۱">
-            <h3>طرح را انتخاب کن</h3>
+            <h2>طرح را انتخاب کن</h2>
             <p>قلب، ماه، مستطیل یا هر فرم دیگری — همراه با خطاطی یا نام دلخواه.</p>
           </div>
           <div class="step-card" data-step-num="۲">
-            <h3>مشخصات را ثبت کن</h3>
+            <h2>مشخصات را ثبت کن</h2>
             <p>نام، وزن تقریبی (گرم و سوت) و توضیحاتت را در فرم بنویس.</p>
           </div>
           <div class="step-card" data-step-num="۳">
-            <h3>در واتساپ نهایی کن</h3>
+            <h2>در واتساپ نهایی کن</h2>
             <p>ما طرح و قیمت روز را برایت می‌فرستیم و سفارش را نهایی می‌کنیم.</p>
           </div>
         </div>

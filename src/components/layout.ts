@@ -1,8 +1,9 @@
-import { html, type SafeHtml } from "../lib/html";
+import { html, raw, type SafeHtml } from "../lib/html";
 import { icons } from "../lib/icons";
 import { brandSeal } from "./brand";
 import { goldDust } from "./ornament";
 import type { SiteSettings } from "../lib/types";
+import { serializeJsonLd } from "../lib/jsonld";
 
 /** ناوبری اصلی موبایل (پیل شیشه‌ای) — خانه، فروشگاه، سبد استعلام، تماس */
 const NAV_ITEMS = [
@@ -104,7 +105,7 @@ export function SiteFooter(settings: SiteSettings): SafeHtml {
           </div>
 
           <div class="footer-col">
-            <h3>کاوش</h3>
+            <h2 class="footer-col-title">کاوش</h2>
             <ul>
               <li><a href="/shop">فروشگاه</a></li>
               <li><a href="/collections/plaque">پلاک‌ها</a></li>
@@ -115,7 +116,7 @@ export function SiteFooter(settings: SiteSettings): SafeHtml {
           </div>
 
           <div class="footer-col">
-            <h3>ارتباط با ما</h3>
+            <h2 class="footer-col-title">ارتباط با ما</h2>
             <ul>
               <li><a href="${wa}" rel="noopener">${icons.whatsapp}<span>واتساپ</span></a></li>
               <li><a href="https://instagram.com/${settings.instagram}" target="_blank" rel="noopener">${icons.instagram}<span>اینستاگرام</span></a></li>
@@ -146,8 +147,12 @@ export function Page(opts: {
   scripts?: string[];
   /** اسکریپت‌های ES module (import/export دارند) */
   moduleScripts?: string[];
-  /** JSON-LD (بدون قیمت) — شیء یا رشته */
-  jsonLd?: string;
+  /** JSON-LD (بدون قیمت) — شیء از src/lib/jsonld */
+  jsonLd?: Record<string, unknown> | null;
+  /** تصویر اشتراک‌گذاری (مطلق) — پیش‌فرض: لوگوی برند */
+  ogImage?: string | null;
+  /** og:type — product برای صفحه محصول */
+  ogType?: "website" | "article" | "product";
   /** کلاس اضافه روی body */
   bodyClass?: string;
   /** شناسه محصول — برای رویداد‌نگاری صفحه محصول */
@@ -163,10 +168,19 @@ export function Page(opts: {
     scripts = [],
     moduleScripts = [],
     jsonLd,
+    ogImage: ogImageOpt,
+    ogType = "website",
     bodyClass = "",
     productId,
   } = opts;
   const fullTitle = title === settings.siteName ? title : `${title} | ${settings.siteName}`;
+  const ogImageUrl = ogImageOpt ?? `${settings.siteUrl}/images/og-default.webp`;
+  /* اگر توضیح از قبل با نام سایت شروع شود، دوباره تکرارش نکن */
+  const ogImageAlt = ogImageOpt
+    ? title
+    : description.startsWith(settings.siteName)
+      ? description.slice(0, 120)
+      : `${settings.siteName} — ${description.slice(0, 80)}`;
   return html`<!doctype html>
 <html lang="fa" dir="rtl" class="no-js">
 <head>
@@ -176,21 +190,29 @@ export function Page(opts: {
   <meta name="description" content="${description}">
   ${noIndex ? html`<meta name="robots" content="noindex, nofollow">` : html`<link rel="canonical" href="${settings.siteUrl}${currentPath}">`}
   <meta name="theme-color" content="#FAF7F2">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="${ogType}">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:site_name" content="${settings.siteName}">
   <meta property="og:title" content="${fullTitle}">
   <meta property="og:description" content="${description}">
   <meta property="og:url" content="${settings.siteUrl}${currentPath}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${fullTitle}">
+  <meta name="twitter:description" content="${description}">
+  ${ogImageUrl
+    ? html`<meta property="og:image" content="${ogImageUrl}">
+  <meta property="og:image:alt" content="${ogImageAlt}">
+  <meta name="twitter:image" content="${ogImageUrl}">
+  <meta name="twitter:image:alt" content="${ogImageAlt}">`
+    : ""}
+  <link rel="preload" href="/fonts/Estedad-Variable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
   <link rel="preload" href="/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/Estedad-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/tokens.css?v=2">
-  <link rel="stylesheet" href="/css/base.css?v=2">
-  <link rel="stylesheet" href="/css/components.css?v=2">
-  <link rel="stylesheet" href="/css/pages.css?v=2">
+  <link rel="stylesheet" href="/css/tokens.css?v=3">
+  <link rel="stylesheet" href="/css/base.css?v=3">
+  <link rel="stylesheet" href="/css/components.css?v=3">
+  <link rel="stylesheet" href="/css/pages.css?v=3">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  ${jsonLd ? html`<script type="application/ld+json">${jsonLd}</script>` : ""}
+  ${jsonLd ? html`<script type="application/ld+json">${raw(serializeJsonLd(jsonLd))}</script>` : ""}
 </head>
 <body class="${bodyClass}" data-page="${currentPath}" data-wa-number="${settings.whatsappNumber}" data-site-url="${settings.siteUrl}"${productId ? html` data-product-id="${productId}"` : ""}>
   <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
