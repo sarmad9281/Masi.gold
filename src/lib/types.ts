@@ -5,6 +5,10 @@ export interface Env {
   ASSETS: Fetcher;
   SITE_URL?: string;
   WHATSAPP_NUMBER?: string;
+  /** راز امضای کوکی سشن — در production با `wrangler secret put SESSION_SECRET` */
+  SESSION_SECRET?: string;
+  /** متادیتای نسخه‌ی دیپلوی (Cloudflare Workers Builds) */
+  CF_VERSION_METADATA?: { id?: string; tag?: string; timestamp?: string };
 }
 
 export interface Category {
@@ -61,4 +65,6 @@ export interface SiteSettings {
   /** فقط ارقام — بدون + و فاصله. خالی = تنظیم نشده (CTA به /contact می‌رود) */
   whatsappNumber: string;
   instagram: string;
+  /** قفل سایت (حالت تعمیرات) — فقط مالک می‌تواند تغییر دهد */
+  siteLocked: boolean;
 }

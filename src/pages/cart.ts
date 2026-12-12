@@ -67,6 +67,7 @@ export function CartPage(opts: { settings: SiteSettings }): SafeHtml {
             class="btn btn-primary btn-lg btn-block cart-cta"
             href="${wa}"
             data-cart-wa
+            data-inquiry-cta
             ${hasWhatsapp ? html`target="_blank" rel="noopener"` : ""}
           >
             ${icons.whatsapp}
@@ -100,7 +101,7 @@ export function CartPage(opts: { settings: SiteSettings }): SafeHtml {
         <span class="cart-sticky__count"><strong data-cart-sticky-count>۰</strong> قلم</span>
         <span class="cart-sticky__weight" data-cart-sticky-weight>۰ سوت</span>
       </span>
-      <a class="btn btn-primary" href="${wa}" data-cart-wa ${hasWhatsapp ? html`target="_blank" rel="noopener"` : ""}>
+      <a class="btn btn-primary" href="${wa}" data-cart-wa data-inquiry-cta ${hasWhatsapp ? html`target="_blank" rel="noopener"` : ""}>
         ${icons.whatsapp}
         استعلام در واتساپ
       </a>

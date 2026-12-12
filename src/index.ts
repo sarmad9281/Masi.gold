@@ -6,7 +6,6 @@ import {
   countPublishedProducts,
   getDbStats,
   getPublishedProductBySlug,
-  getSettings,
   listCategories,
   listCategoriesWithCounts,
   listFeaturedProducts,
@@ -25,6 +24,12 @@ import { StatusPage } from "./pages/status";
 import { NotFoundPage } from "./pages/not-found";
 import { buildApi } from "./routes/api";
 import { buildSeoRoutes } from "./routes/seo";
+import { siteLockGuard } from "./lib/site-lock";
+import { buildAdminLoginRoutes, buildAdminSetupRoutes } from "./routes/admin-login";
+import { buildAdminRoutes } from "./routes/admin";
+import { buildOwnerRoutes } from "./routes/owner";
+import { buildAnalyticsRoutes } from "./routes/analytics";
+import { getSettingsCached } from "./lib/settings-cache";
 
 /**
  * Masi.gold — Worker (phase 2: storefront)
@@ -39,11 +44,13 @@ const FALLBACK_SETTINGS: SiteSettings = {
   siteUrl: "https://masi.gold",
   whatsappNumber: "",
   instagram: "masi.gold",
+  siteLocked: false,
 };
 
 async function settingsOrFallback(env: Env): Promise<SiteSettings> {
   try {
-    return await getSettings(env.DB);
+    // کش نسخه‌دار — تغییر از پنل کارفرما فوراً دیده می‌شود
+    return await getSettingsCached(env);
   } catch {
     return FALLBACK_SETTINGS;
   }
@@ -57,6 +64,18 @@ app.use("*", async (c, next) => {
   c.res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   // X-Frame-Options عمداً تنظیم نمی‌شود تا پیش‌نمایش‌ها در iframe نمایش داده شوند.
 });
+
+/* ---------- قفل سایت (حالت تعمیرات) ---------- */
+/* عمداً پیش از همه‌ی روت‌ها: صفحه‌ی تعمیرات باید روی هر مسیر عمومی و /admin
+   اعمال شود، ولی /owner و دارایی‌های استاتیک آزاد بمانند. */
+app.use("*", siteLockGuard());
+
+/* ---------- پنل‌ها (ورود پیش از نگهبان نقش) ---------- */
+app.route("/", buildAdminLoginRoutes());
+app.route("/", buildAdminSetupRoutes());
+app.route("/api", buildAnalyticsRoutes());
+app.route("/owner", buildOwnerRoutes());
+app.route("/admin", buildAdminRoutes());
 
 /* ---------- API و سئو ---------- */
 app.route("/api", buildApi());
@@ -182,6 +201,7 @@ app.get("/products/:slug", async (c) => {
         currentPath: `/products/${slug}`,
         settings,
         jsonLd: productJsonLd(found.product, settings),
+        productId: found.product.id,
         body: ProductPage({ settings, product: found.product, images: found.images, related }),
       }),
     ),

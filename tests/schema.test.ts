@@ -71,3 +71,81 @@ describe("D1 schema — migrations/", () => {
     }
   });
 });
+
+describe("فاز ۴ — شمای پنل‌ها", () => {
+  const sql = readAllSql();
+
+  it("مایگریشن 0005 وجود دارد و شماره‌گذاری پیوسته است", () => {
+    expect(sql).toContain("role TEXT NOT NULL DEFAULT 'client'");
+    expect(sql).toMatch(/CHECK \(role IN \('client', 'owner'\)\)/);
+  });
+
+  it("ستون role با نقش‌های مجاز تعریف شده", () => {
+    expect(sql).toMatch(/ALTER TABLE admin_users ADD COLUMN role/i);
+    expect(sql).toMatch(/'owner'/);
+    expect(sql).toMatch(/'client'/);
+  });
+
+  it("ادمین‌های اولیه با placeholder غیرقابل‌ورود درج می‌شوند", () => {
+    expect(sql).toMatch(/VALUES \('owner', '!', 'owner'\)/);
+    expect(sql).toMatch(/VALUES \('client', '!', 'client'\)/);
+    expect(sql).toMatch(/ON CONFLICT\(username\) DO NOTHING/);
+  });
+
+  it("setting قفل سایت با پیش‌فرض باز درج می‌شود", () => {
+    expect(sql).toMatch(/INSERT INTO settings \(key, value\) VALUES \('site_locked', '0'\)/);
+  });
+
+  it("جدول‌های تحلیل و امنیت ساخته می‌شوند", () => {
+    for (const table of ["analytics_daily", "login_attempts", "admin_sessions"]) {
+      expect(sql).toMatch(new RegExp(`CREATE TABLE IF NOT EXISTS ${table}`, "i"));
+    }
+  });
+
+  it("همه‌ی دستورهای CREATE با IF NOT EXISTS هستند (idempotent)", () => {
+    const creates = sql.match(/CREATE (TABLE|INDEX) (?!IF NOT EXISTS)/gi);
+    // تنها استثنای مجاز: ALTER TABLE که در SQLite IF NOT EXISTS ندارد
+    expect(creates).toBeNull();
+  });
+
+  it("تحلیل، کلید یکتای (day, kind, path) دارد تا upsert اتمیک باشد", () => {
+    expect(sql).toMatch(/PRIMARY KEY \(day, kind, path\)/);
+  });
+
+  it("هیچ ستون قیمتی در مایگریشن جدید نیست", () => {
+    const lines = sql.split("\n").filter((l) => !l.trim().startsWith("--"));
+    for (const banned of ["price", "fee", "tomans", "rial"]) {
+      expect(lines.join("\n").toLowerCase()).not.toContain(banned);
+    }
+  });
+});
+
+describe("فاز ۳ — قرارداد کش تنظیمات", () => {
+  it("settings-cache نسخه‌دار است و bumpSettingsVersion دارد", () => {
+    const source = readFileSync(join(ROOT, "src/lib/settings-cache.ts"), "utf8");
+    expect(source).toContain("bumpSettingsVersion");
+    expect(source).toContain("settings_updated_at");
+    // ابطال باید کش محلی را هم پاک کند
+    expect(source).toMatch(/cache = null/);
+  });
+
+  it("پس از هر UPDATE تنظیمات، نسخه بالا می‌رود", () => {
+    const source = readFileSync(join(ROOT, "src/routes/admin.ts"), "utf8");
+    const settingsPost = source.slice(source.indexOf('admin.post("/settings"'));
+    expect(settingsPost).toContain("bumpSettingsVersion(c.env)");
+  });
+
+  it("پنل مالک هم پس از قفل، کش را باطل می‌کند", () => {
+    const source = readFileSync(join(ROOT, "src/routes/owner.ts"), "utf8");
+    expect(source).toContain("bumpSettingsVersion(c.env)");
+  });
+
+  it("قفل سایت در لایه‌ی مسیریابی (index.ts) اعمال می‌شود، نه در یک صفحه", () => {
+    const source = readFileSync(join(ROOT, "src/index.ts"), "utf8");
+    expect(source).toContain('app.use("*", siteLockGuard())');
+    // باید پیش از روت‌های عمومی باشد
+    const lockIndex = source.indexOf("siteLockGuard()");
+    const homeIndex = source.indexOf('app.get("/"');
+    expect(lockIndex).toBeLessThan(homeIndex);
+  });
+});

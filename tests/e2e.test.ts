@@ -199,4 +199,104 @@ describe("Worker + D1 — e2e", () => {
       expect(text).toContain('href="/contact"');
     }
   });
+
+  /* ---------------- فاز ۴: پنل‌های مدیریت ---------------- */
+
+  it("admin panels redirect to their own login when unauthenticated", async () => {
+    if (!serverUp) return;
+    const admin = await get("/admin");
+    expect([301, 302, 303]).toContain(admin.status);
+    expect(admin.headers.get("location") ?? "").toContain("/admin/login");
+
+    const owner = await get("/owner");
+    expect([301, 302, 303]).toContain(owner.status);
+    expect(owner.headers.get("location") ?? "").toContain("/owner/login");
+  });
+
+  it("both login pages are reachable and carry no price", async () => {
+    if (!serverUp) return;
+    for (const path of ["/admin/login", "/owner/login"]) {
+      const { status, text } = await get(path);
+      expect(status).toBe(200);
+      expect(text).not.toMatch(/تومان|ریال/);
+      expect(text).toContain('name="username"');
+      expect(text).toContain('name="password"');
+      // عنوان نقش درست
+      expect(text).toContain(path.startsWith("/owner") ? "پنل مالک" : "پنل کارفرما");
+    }
+  });
+
+  it("login pages are noindex and never expose password hashes", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/admin/login");
+    expect(text).toContain("noindex");
+    expect(text).not.toContain("pbkdf2$");
+    expect(text).not.toContain("password_hash");
+  });
+
+  it("rejects login with an unknown user and gives a generic error", async () => {
+    if (!serverUp) return;
+    const res = await fetch(BASE + "/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ username: "no-such-user", password: "Whatever123" }),
+      redirect: "manual",
+    });
+    // صفحه‌ی ورود با خطا (۲۰۰) — نه ریدایرکت
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("نام کاربری یا رمز عبور اشتباه است");
+    // هیچ جزئیاتی درباره‌ی وجود/عدم وجود کاربر
+    expect(html).not.toContain("کاربر پیدا نشد");
+    expect(html).not.toContain("no-such-user not found");
+  });
+
+  it("rejects JSON bodies on the login endpoint (form-only)", async () => {
+    if (!serverUp) return;
+    const res = await fetch(BASE + "/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "client", password: "x" }),
+      redirect: "manual",
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("analytics beacon always answers 204 and rejects unknown kinds silently", async () => {
+    if (!serverUp) return;
+    const ok = await fetch(BASE + "/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "view", path: "/" }),
+    });
+    expect(ok.status).toBe(204);
+
+    const bad = await fetch(BASE + "/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "purchase", path: "/" }),
+    });
+    expect(bad.status).toBe(204);
+
+    const garbage = await fetch(BASE + "/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "not json",
+    });
+    expect(garbage.status).toBe(204);
+  });
+
+  it("serves the admin stylesheet and scripts", async () => {
+    if (!serverUp) return;
+    for (const path of ["/css/admin.css", "/js/admin-shell.js", "/js/admin-login.js", "/js/analytics.js"]) {
+      const { status } = await get(path);
+      expect(status).toBe(200);
+    }
+  });
+
+  it("public pages include the analytics beacon", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/");
+    expect(text).toContain("/js/analytics.js");
+  });
 });
