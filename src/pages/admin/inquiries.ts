@@ -3,7 +3,7 @@
  * مشاهده‌ی پیام‌های ثبت‌شده + تغییر وضعیت در یک قدم
  */
 
-import { formatFaNumber } from "../../lib/weight-core";
+import { formatFaNumber, toPersianDigits } from "../../lib/weight-core";
 import { html, type SafeHtml } from "../../lib/html";
 import { AdminShell, ADMIN_ICONS, CLIENT_NAV } from "../../components/admin-shell";
 import { Alert } from "../../lib/admin/ui-html";
@@ -13,18 +13,44 @@ import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, type InquiryRow } from "../../
 
 const fa = formatFaNumber;
 
-/** تاریخ ISO → «۱۴۰۴/۰۹/۲۰ — ۱۴:۳۰» */
+/**
+ * تاریخ ISO (یا epoch میلی‌ثانیه) → «۱۴۰۴/۰۹/۲۰ — ۱۴:۳۰»
+ * تقویم جلالی از Intl fa-IR گرفته می‌شود ولی قالب صریح است تا خروجی
+ * در runtimeهای مختلف (workerd/Node) یکسان باشد.
+ */
 function formatDateFa(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
+  let date = new Date(iso);
+  if (Number.isNaN(date.getTime()) && /^\d{10,}$/.test(String(iso).trim())) {
+    date = new Date(Number(iso));
+  }
+  if (Number.isNaN(date.getTime())) return "—";
+
+  const opts: Intl.DateTimeFormatOptions = {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  };
+
   try {
-    return new Intl.DateTimeFormat("fa-IR", {
-      dateStyle: "short",
-      timeStyle: "short",
-      timeZone: "Asia/Tehran",
-    }).format(date);
+    const parts = new Intl.DateTimeFormat("fa-IR-u-nu-latn", opts).formatToParts(date);
+    const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+    const y = pick("year");
+    const m = pick("month").padStart(2, "0");
+    const d = pick("day").padStart(2, "0");
+    const hh = pick("hour").padStart(2, "0");
+    const mm = pick("minute").padStart(2, "0");
+    if (!y || !m || !d) throw new Error("incomplete");
+    // سال و اجزای دو رقمی نباید جداکننده‌ی هزارگان بگیرند
+    const pad = (value: string) => toPersianDigits(value.padStart(2, "0"));
+    return `${toPersianDigits(y)}/${pad(m)}/${pad(d)} — ${pad(hh)}:${pad(mm)}`;
   } catch {
-    return date.toISOString().slice(0, 16).replace("T", " ");
+    // آخرین خط دفاع: تاریخ میلادی با ارقام فارسی
+    const pad = (value: number) => toPersianDigits(String(value).padStart(2, "0"));
+    return `${toPersianDigits(String(date.getUTCFullYear()))}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())}`;
   }
 }
 
@@ -99,7 +125,7 @@ export function AdminInquiriesPage(opts: {
                             <td><span style="white-space:nowrap;font-size:.76rem;color:var(--c-ink-50)">${formatDateFa(inquiry.created_at)}</span></td>
                             <td>
                               <form method="post" action="/admin/inquiries/${inquiry.id}/status" style="display:flex;gap:.35rem;align-items:center">
-                                <select class="admin-select" name="status" style="min-block-size:2rem;padding-block:.3rem;font-size:.75rem" aria-label="وضعیت ${inquiry.name ?? ""}">
+                                <select class="admin-select" name="status" style="inline-size:9rem;min-block-size:2.25rem;padding-block:.4rem;font-size:.78rem" aria-label="وضعیت ${inquiry.name ?? ""}">
                                   ${INQUIRY_STATUSES.map(
                                     (status) => html`<option value="${status}" ${inquiry.status === status ? "selected" : ""}>${INQUIRY_STATUS_LABELS[status]}</option>`,
                                   )}

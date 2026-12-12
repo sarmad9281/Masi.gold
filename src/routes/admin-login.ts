@@ -192,10 +192,6 @@ export function buildAdminSetupRoutes() {
     const clientPassword = String(form.client_password ?? "");
     const settings = await getSettingsCached(c.env).catch(() => null);
 
-    if (ownerPassword !== clientPassword && ownerPassword && clientPassword && ownerPassword === "") {
-      // no-op؛ شرط بالا فقط برای خوانایی است
-    }
-
     const problems: string[] = [];
     for (const [label, value] of [
       ["رمز مالک", ownerPassword],
@@ -211,7 +207,6 @@ export function buildAdminSetupRoutes() {
       return c.html(String(setupPage(settings, problems.join(" "), "")), 400);
     }
 
-    const now = Date.now();
     const writes: D1PreparedStatement[] = [];
 
     if (ownerPassword) {
@@ -230,7 +225,6 @@ export function buildAdminSetupRoutes() {
     }
 
     await c.env.DB.batch(writes);
-    void now;
 
     return c.redirect("/admin/login?setup=done", 303);
   });
