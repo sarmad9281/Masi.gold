@@ -83,17 +83,17 @@
 
   /* ---------------- کلیک استعلام ---------------- */
 
+  var pageProductId = Number(body && body.getAttribute("data-product-id")) || 0;
+
   function productIdNear(element) {
-    // نزدیک‌ترین والد با data-product-id
+    // نزدیک‌ترین والد با data-product-id — شامل خود <body> (صفحه‌ی محصول)
     var node = element;
-    while (node && node !== document.body) {
-      if (node.getAttribute) {
-        var value = Number(node.getAttribute("data-product-id"));
-        if (value > 0) return value;
-      }
+    while (node && node.nodeType === 1) {
+      var value = Number(node.getAttribute && node.getAttribute("data-product-id"));
+      if (value > 0) return value;
       node = node.parentElement;
     }
-    return 0;
+    return pageProductId;
   }
 
   document.addEventListener(

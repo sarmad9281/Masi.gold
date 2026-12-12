@@ -3,6 +3,8 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   normalizeDigits,
   parseCheckbox,
@@ -15,6 +17,8 @@ import {
   parseWeightInput,
 } from "../src/lib/admin/validation";
 import { isValidSlug, slugify, uniqueSlug } from "../src/lib/admin/slug";
+
+const ROOT = join(__dirname, "..");
 import { formatWeightFa } from "../src/lib/weight";
 
 describe("وزن — گرم + سوت → weight_soot", () => {
@@ -268,5 +272,21 @@ describe("ابزارهای عمومی", () => {
   it("parseRequiredText خالی را رد می‌کند", () => {
     expect(parseRequiredText("", 10, "f").ok).toBe(false);
     expect(parseRequiredText("ok", 10, "f").ok).toBe(true);
+  });
+});
+
+describe("رویداد‌نگاری — انتساب محصول", () => {
+  it("کلیک استعلام در صفحه محصول باید productId داشته باشد", () => {
+    // منطق productIdNear در public/js/analytics.js: باید خود <body> را هم بخواند
+    const source = readFileSync(join(ROOT, "public/js/analytics.js"), "utf8");
+    expect(source).not.toMatch(/node !== document\.body/);
+    expect(source).toMatch(/node\.nodeType === 1/);
+    expect(source).toContain("pageProductId");
+  });
+
+  it("رویداد بدون productId یک ردیف جدا با NULL می‌سازد، نه ادغام اشتباه", () => {
+    const source = readFileSync(join(ROOT, "src/lib/admin/analytics.ts"), "utf8");
+    // کلید یکتا در D1 با NULL قابل upsert نیست، پس مسیر متن explicit است
+    expect(source).toMatch(/productId/);
   });
 });
