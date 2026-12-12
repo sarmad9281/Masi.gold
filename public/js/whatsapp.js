@@ -9,7 +9,7 @@ const QUOTE_OUTRO = "\u0644\u0637\u0641\u0627\u064B \u0642\u06CC\u0645\u062A \u0
 const QUOTE_ITEM_BULLET = "\u25AB\uFE0F";
 function normalizeSiteUrl(siteUrl) {
   const trimmed = (siteUrl || "").trim().replace(/\/+$/, "");
-  if (!trimmed) return "https://masi.gold";
+  if (!trimmed) return "https://Masi.webstudio1.workers.dev";
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }

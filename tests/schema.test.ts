@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -238,6 +238,36 @@ describe("فاز ۷ — تنظیمات سازنده سایت", () => {
     for (const banned of ["price", "fee", "amount", "cost", "تومان", "ریال"]) {
       expect(migration).not.toContain(banned);
     }
+  });
+
+  /* ---------------- فاز ۸: site_url ---------------- */
+
+  it("مایگریشن ۰۰۱۰ وجود دارد و site_url را به workers.dev عوض می‌کند", () => {
+    const path = join(ROOT, "migrations", "0010_site_url_workers_dev.sql");
+    expect(existsSync(path), "migrations/0010_site_url_workers_dev.sql نیست").toBe(true);
+    const sql = readFileSync(path, "utf8");
+    expect(sql).toContain("https://Masi.webstudio1.workers.dev");
+    expect(sql).toContain("site_url");
+  });
+
+  it("مایگریشن ۰۰۱۰ idempotent است", () => {
+    const sql = readFileSync(join(ROOT, "migrations", "0010_site_url_workers_dev.sql"), "utf8")
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("--"))
+      .join("\n");
+    expect(sql).toMatch(/INSERT OR IGNORE INTO settings/i);
+    const inserts = sql.match(/INSERT\s+(?!OR IGNORE|OR REPLACE)/gi);
+    expect(inserts).toBeNull();
+  });
+
+  it("مایگریشن ۰۰۱۰ هیچ ستون قیمتی ندارد و وزن را دست نمی‌زند", () => {
+    const sql = readFileSync(join(ROOT, "migrations", "0010_site_url_workers_dev.sql"), "utf8")
+      .toLowerCase();
+    for (const banned of ["price", "fee", "amount", "cost", "تومان", "ریال"]) {
+      expect(sql).not.toContain(banned);
+    }
+    expect(sql).not.toContain("weight_soot");
+    expect(sql).not.toContain("weight");
   });
 
   it("فوتر تنها جایی است که دکمه‌ی اعتبار را می‌سازد (یک منبع)", () => {

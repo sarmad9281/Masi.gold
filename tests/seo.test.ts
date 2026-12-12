@@ -6,12 +6,15 @@
 import { describe, expect, it } from "vitest";
 import {
   absoluteImageUrl,
+  absoluteOgImageUrl,
+  ogImageDimensions,
   breadcrumbJsonLd,
   faqJsonLd,
   pageGraph,
   productJsonLd,
   serializeJsonLd,
 } from "../src/lib/jsonld";
+import { buildOgImage } from "../src/lib/images";
 import type { ProductWithImage, SiteSettings } from "../src/lib/types";
 
 const settings: SiteSettings = {
@@ -192,5 +195,177 @@ describe("گاردهای محتوایی فاز ۵", () => {
     const full = serializeJsonLd(pageGraph(settings, [productJsonLd(product, settings)]));
     expect(full).toContain("1750");
     expect(full).not.toContain("1.75");
+  });
+});
+
+/* ==================================================================
+ * فاز ۸ — پیش‌نمایش لینک در واتساپ / شبکه‌های اجتماعی
+ * ================================================================== */
+
+describe("فاز ۸ — og:image همیشه JPG (خزنده‌ی واتساپ webp را نمی‌خواند)", () => {
+  const live = () => ({ ...settings, siteUrl: "https://Masi.webstudio1.workers.dev" });
+
+  it("مسیر محصول به نسخه‌ی jpg ۱۲۰۰px تبدیل می‌شود", () => {
+    expect(buildOgImage("/images/products/plaque-ghalb-1/01")).toMatchObject({
+      src: "/images/products/plaque-ghalb-1/01-1200.jpg",
+      width: 1200,
+      height: 1200,
+    });
+  });
+
+  it("پسوند فایل og هرگز webp نیست", () => {
+    const img = buildOgImage("/images/products/plaque-mah/01");
+    expect(img?.src).toMatch(/\.jpg$/);
+    expect(img?.src).not.toContain(".webp");
+  });
+
+  it("مسیر غیر از پایپ‌لاین (media) دست‌نخورده برمی‌گردد", () => {
+    // آپلودهای گالری نسخه‌ی jpg ندارند؛ نباید مسیر را خراب کنیم.
+    const img = buildOgImage("/media/abc-123");
+    expect(img?.src).toBe("/media/abc-123");
+  });
+
+  it("ورودی خالی → null", () => {
+    expect(buildOgImage(null)).toBeNull();
+    expect(buildOgImage("")).toBeNull();
+    expect(buildOgImage("   ")).toBeNull();
+  });
+
+  it("absoluteOgImageUrl دامنه‌ی workers.dev و پسوند jpg می‌دهد", () => {
+    const url = absoluteOgImageUrl(live(), "/images/products/plaque-khat/01");
+    expect(url).toBe(
+      "https://Masi.webstudio1.workers.dev/images/products/plaque-khat/01-1200.jpg",
+    );
+    expect(url).toMatch(/\.jpg$/);
+    // دامنه‌ی بدون DNS نباید هیچ جای og:image بماند
+    expect(url).not.toContain("masi.gold");
+  });
+
+  it("absoluteOgImageUrl آدرس مطلق http را دست نمی‌زند", () => {
+    expect(absoluteOgImageUrl(live(), "https://cdn.example.com/a.webp")).toBe(
+      "https://cdn.example.com/a.webp",
+    );
+  });
+
+  it("ابعاد og از مسیر محصول استخراج می‌شود", () => {
+    expect(ogImageDimensions("/images/products/plaque-mah/01")).toEqual({
+      width: 1200,
+      height: 1200,
+    });
+    expect(ogImageDimensions(null)).toBeNull();
+  });
+
+  it("absoluteImageUrl (JSON-LD) همچنان webp می‌دهد — گوگل آن را می‌فهمد", () => {
+    const url = absoluteImageUrl(live(), "/images/products/plaque-khat/01");
+    expect(url).toContain("-800.webp");
+    // انتخاب آگاهانه: فایل سبک‌تر برای داده‌ی ساختاریافته
+    expect(url).not.toContain(".jpg");
+  });
+});
+
+describe("فاز ۸ — فایل‌های og:image روی دیسک", () => {
+  const { readFileSync, readdirSync, existsSync } = require("node:fs") as typeof import("node:fs");
+  const { join } = require("node:path") as typeof import("node:path");
+  const ROOT = join(__dirname, "..");
+  const PRODUCTS = join(ROOT, "public", "images", "products");
+
+  it("کارت پیش‌فرض og-default.jpg وجود دارد و JPG واقعی است", () => {
+    const p = join(ROOT, "public", "images", "og-default.jpg");
+    expect(existsSync(p), "og-default.jpg نیست").toBe(true);
+    // امضای JPEG: FF D8 FF
+    const sig = readFileSync(p).subarray(0, 3).toString("hex");
+    expect(sig).toBe("ffd8ff");
+  });
+
+  it("برای هر 01-1200.webp یک 01-1200.jpg هم هست", () => {
+    const slugs = readdirSync(PRODUCTS, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+
+    const missing: string[] = [];
+    let checked = 0;
+    for (const slug of slugs) {
+      const dir = join(PRODUCTS, slug);
+      const webps = readdirSync(dir).filter((f) => /^\d{2}-1200\.webp$/i.test(f));
+      for (const w of webps) {
+        checked++;
+        const jpg = w.replace(/\.webp$/i, ".jpg");
+        if (!existsSync(join(dir, jpg))) missing.push(`${slug}/${jpg}`);
+      }
+    }
+
+    expect(checked, "هیچ 1200.webp پیدا نشد — تست بی‌معنی است").toBeGreaterThan(0);
+    expect(missing, `og:image jpg ندارد: ${missing.join(", ")}`).toEqual([]);
+  });
+
+  it("هر jpg با امضای معتبر JPEG شروع می‌شود (نه webp با پسوند jpg)", () => {
+    const slugs = readdirSync(PRODUCTS, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    const bad: string[] = [];
+    for (const slug of slugs) {
+      const dir = join(PRODUCTS, slug);
+      for (const f of readdirSync(dir).filter((f) => /^\d{2}-1200\.jpg$/i.test(f))) {
+        const sig = readFileSync(join(dir, f)).subarray(0, 3).toString("hex");
+        if (sig !== "ffd8ff") bad.push(`${slug}/${f} (${sig})`);
+      }
+    }
+    expect(bad, `فایل با پسوند jpg ولی محتوای غیر‌JPEG: ${bad.join(", ")}`).toEqual([]);
+  });
+});
+
+describe("فاز ۸ — دامنه‌ی سایت workers.dev", () => {
+  const { readFileSync } = require("node:fs") as typeof import("node:fs");
+  const { join } = require("node:path") as typeof import("node:path");
+  const ROOT = join(__dirname, "..");
+  const LIVE_URL = "https://Masi.webstudio1.workers.dev";
+
+  it("مایگریشن 0010 مقدار site_url را عوض می‌کند", () => {
+    const sql = readFileSync(join(ROOT, "migrations", "0010_site_url_workers_dev.sql"), "utf8");
+    expect(sql).toContain(LIVE_URL);
+    expect(sql).toContain("site_url");
+    // idempotent
+    expect(sql).toContain("UPDATE settings");
+    expect(sql).toContain("INSERT OR IGNORE");
+    // مقدار تمیز: بدون اسلش انتها
+    expect(sql).not.toMatch(new RegExp(LIVE_URL.replace(/[.]/g, "\\.") + "/"));
+  });
+
+  it("مایگریشن هیچ کلید دیگری را دست نمی‌زند", () => {
+    const sql = readFileSync(join(ROOT, "migrations", "0010_site_url_workers_dev.sql"), "utf8");
+    // فقط site_url مجاز است
+    const keys = [...sql.matchAll(/key\s*=\s*'([a-z_]+)'|VALUES \('([a-z_]+)'/gi)].map(
+      (m) => m[1] ?? m[2],
+    );
+    for (const k of keys) expect(k, `کلید غیرمجاز در مایگریشن: ${k}`).toBe("site_url");
+  });
+
+  it("فالبک getSettings به workers.dev اشاره می‌کند", () => {
+    const src = readFileSync(join(ROOT, "src", "db", "index.ts"), "utf8");
+    expect(src).toContain(LIVE_URL);
+    // دامنه‌ی بدون DNS نباید فالبک باشد
+    expect(src).not.toContain('"https://masi.gold"');
+  });
+
+  it("FALLBACK_SETTINGS در index.ts هم workers.dev است", () => {
+    const src = readFileSync(join(ROOT, "src", "index.ts"), "utf8");
+    expect(src).toContain(`siteUrl: "${LIVE_URL}"`);
+    expect(src).not.toContain('siteUrl: "https://masi.gold"');
+  });
+
+  it("فالبک whatsapp normalizeSiteUrl هم به‌روز است", () => {
+    const src = readFileSync(join(ROOT, "src", "lib", "whatsapp.ts"), "utf8");
+    expect(src).toContain(LIVE_URL);
+    expect(src).not.toContain('return "https://masi.gold"');
+  });
+
+  it("wrangler.toml هم همان آدرس را دارد", () => {
+    const toml = readFileSync(join(ROOT, "wrangler.toml"), "utf8");
+    expect(toml).toContain(`SITE_URL = "${LIVE_URL}"`);
+    expect(toml).not.toContain('SITE_URL = "https://masi.gold"');
+  });
+
+  it("آدرس سایت بدون اسلش انتهاست", () => {
+    expect(LIVE_URL.endsWith("/")).toBe(false);
   });
 });

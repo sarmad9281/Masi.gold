@@ -358,6 +358,84 @@ describe("Worker + D1 — e2e", () => {
     }
   });
 
+  it("og:image is always JPG on the live domain (whatsapp preview)", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/shop", "/about", "/products/plaque-ghalb-1"]) {
+      const { text } = await get(path);
+      const og = /<meta property="og:image" content="([^"]+)">/.exec(text)?.[1];
+      expect(og, `og:image missing on ${path}`).toBeTruthy();
+      // خزنده‌ی واتساپ webp را نمی‌خواند
+      expect(og, `og:image is not jpg on ${path}: ${og}`).toMatch(/\.jpg$/);
+      expect(og, `og:image still webp on ${path}`).not.toContain(".webp");
+      // دامنه‌ی بدون DNS نباید در پیش‌نمایش باشد
+      expect(og, `og:image uses dead domain on ${path}: ${og}`).toContain(
+        "Masi.webstudio1.workers.dev",
+      );
+      expect(og).not.toContain("masi.gold/");
+    }
+  });
+
+  it("og:image carries width and height (stable whatsapp card)", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/products/plaque-ghalb-1"]) {
+      const { text } = await get(path);
+      const w = /<meta property="og:image:width" content="(\d+)">/.exec(text)?.[1];
+      const h = /<meta property="og:image:height" content="(\d+)">/.exec(text)?.[1];
+      expect(w, `og:image:width missing on ${path}`).toBeTruthy();
+      expect(h, `og:image:height missing on ${path}`).toBeTruthy();
+      expect(Number(w)).toBeGreaterThanOrEqual(600);
+      expect(Number(h)).toBeGreaterThanOrEqual(315);
+      expect(text).toContain('property="og:image:type" content="image/jpeg"');
+    }
+  });
+
+  it("product page og:image points at the product jpg, not the generic card", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/products/plaque-ghalb-1");
+    const og = /<meta property="og:image" content="([^"]+)">/.exec(text)?.[1] ?? "";
+    expect(og).toContain("/images/products/plaque-ghalb-1/01-1200.jpg");
+    expect(og).not.toContain("og-default");
+  });
+
+  it("home page uses the 1200x630 brand card", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/");
+    expect(text).toContain("/images/og-default.jpg");
+    expect(text).toContain('property="og:image:width" content="1200"');
+    expect(text).toContain('property="og:image:height" content="630"');
+  });
+
+  it("og:url and canonical use the workers.dev domain with no double slash", async () => {
+    if (!serverUp) return;
+    for (const path of ["/", "/shop", "/products/plaque-ghalb-1"]) {
+      const { text } = await get(path);
+      const ogUrl = /<meta property="og:url" content="([^"]+)">/.exec(text)?.[1] ?? "";
+      const canonical = /<link rel="canonical" href="([^"]+)">/.exec(text)?.[1] ?? "";
+      const pairs: [string, string][] = [
+        ["og:url", ogUrl],
+        ["canonical", canonical],
+      ];
+      for (const [label, url] of pairs) {
+        expect(url, `${label} missing on ${path}`).toBeTruthy();
+        expect(url, `${label} uses dead domain: ${url}`).toContain("Masi.webstudio1.workers.dev");
+        expect(url, `${label} has double slash: ${url}`).not.toMatch(/[^:]\/\//);
+        // بدون اسلش انتها (به‌جز ریشه که فقط دامنه است)
+        if (path !== "/") expect(url.endsWith("/"), `${label} trailing slash: ${url}`).toBe(false);
+      }
+    }
+  });
+
+  it("product jpg actually downloads and is a real JPEG", async () => {
+    if (!serverUp) return;
+    const res = await fetch(BASE + "/images/products/plaque-ghalb-1/01-1200.jpg");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type") ?? "").toContain("image/jpeg");
+    const buf = new Uint8Array(await res.arrayBuffer());
+    // امضای JPEG
+    expect([...buf.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(buf.byteLength).toBeGreaterThan(10_000);
+  });
+
   it("serves a valid sitemap including products and collections", async () => {
     if (!serverUp) return;
     const { status, text } = await get("/sitemap.xml");
@@ -380,11 +458,11 @@ describe("Worker + D1 — e2e", () => {
     expect(text).toMatch(/Sitemap: https?:\/\/.*\/sitemap\.xml/);
   });
 
-  it("serves the OG share image", async () => {
+  it("serves the OG share image as JPG (whatsapp crawler cannot read webp)", async () => {
     if (!serverUp) return;
-    const res = await fetch(BASE + "/images/og-default.webp");
+    const res = await fetch(BASE + "/images/og-default.jpg");
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-type") ?? "").toContain("image/webp");
+    expect(res.headers.get("content-type") ?? "").toContain("image/jpeg");
   });
 
   it("all product images declare alt text", async () => {
