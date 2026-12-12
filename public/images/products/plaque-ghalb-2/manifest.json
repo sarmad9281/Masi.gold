@@ -1,0 +1,32 @@
+{
+  "slug": "plaque-ghalb-2",
+  "generatedAt": "2026-12-12T00:31:56.927Z",
+  "images": [
+    {
+      "order": 1,
+      "source": "images-source/plaque-ghalb-2/01.png",
+      "sourceBytes": 3744098,
+      "alt_fa": "پلاک گرد با خطاطی برجسته فارسی",
+      "sizes": [
+        {
+          "width": 400,
+          "path": "/images/products/plaque-ghalb-2/01-400.webp",
+          "bytes": 21340,
+          "quality": 82
+        },
+        {
+          "width": 800,
+          "path": "/images/products/plaque-ghalb-2/01-800.webp",
+          "bytes": 129684,
+          "quality": 82
+        },
+        {
+          "width": 1200,
+          "path": "/images/products/plaque-ghalb-2/01-1200.webp",
+          "bytes": 198322,
+          "quality": 76
+        }
+      ]
+    }
+  ]
+}

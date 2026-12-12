@@ -1,8 +1,8 @@
 /* ============================================================
-   Masi.gold — Base & Reset (RTL / Mobile-First)
+   Masi.gold — Base / Reset / Typography (RTL, Mobile-First)
    ============================================================ */
 
-/* ---- فونت‌های فارسی — هاست روی خود سایت (/fonts) ---- */
+/* ---- فونت‌های فارسی — هاست محلی، woff2 متغیر ---- */
 @font-face {
   font-family: "Vazirmatn";
   src: url("/fonts/Vazirmatn-Variable.woff2") format("woff2-variations");
@@ -19,29 +19,25 @@
   font-display: swap;
 }
 
-/* Peyda (اگر لایسنس خریداری و فایل در /fonts/Peyda-Variable.woff2 قرار گرفت، خودکار فعال می‌شود) */
+/* Peyda — تجاری؛ غیرفعال تا وقتی فایل لایسنس‌دار قرار گیرد.
+   توجه: چون فونت فعلاً موجود نیست، از استک display حذف شده تا fallback per-glyph رخ ندهد. */
 @font-face {
   font-family: "Peyda";
-  src: url("/fonts/Peyda-Variable.woff2") format("woff2-variations");
+  src: local("Peyda"), url("/fonts/Peyda-Variable.woff2") format("woff2-variations");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
-/* ---- ریست مدرن ---- */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-* {
-  margin: 0;
-  padding: 0;
-}
+/* ---- ریست ---- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
   text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-block-start: calc(var(--nav-h) + 1rem);
 }
 
 body {
@@ -50,101 +46,114 @@ body {
   line-height: var(--lh-body);
   color: var(--c-ink);
   background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(201, 168, 106, 0.07), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(232, 217, 184, 0.18), transparent 55%),
+    radial-gradient(1200px 700px at 12% -8%, rgba(201, 168, 106, 0.1), transparent 62%),
+    radial-gradient(900px 600px at 102% 4%, rgba(232, 217, 184, 0.26), transparent 58%),
     var(--c-cream);
   min-height: 100svh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
+  font-feature-settings: "ss01", "ss02";
 }
 
-img, picture, video, canvas, svg {
-  display: block;
-  max-width: 100%;
-}
+img, picture, video, canvas, svg { display: block; max-width: 100%; }
+input, button, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+table { border-collapse: collapse; }
 
-input, button, textarea, select {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  background: none;
-  border: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-ul, ol {
-  list-style: none;
-}
-
-/* ---- تیترها ---- */
-h1, h2, h3, h4 {
+/* ---- تیترها: نمایشی، کینتیک، با ترکیب وزن ---- */
+h1, h2, h3, h4, h5 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 750;
   line-height: var(--lh-heading);
-  letter-spacing: var(--tracking-display);
+  letter-spacing: var(--ls-display);
   text-wrap: balance;
+  font-variation-settings: "wght" 750;
 }
 
-h1 { font-size: var(--fs-h1); }
+h1 { font-size: var(--fs-h1); line-height: var(--lh-display); }
 h2 { font-size: var(--fs-h2); }
 h3 { font-size: var(--fs-h3); }
 
 p { text-wrap: pretty; }
 
-/* ---- فوکوس واضح برای دسترس‌پذیری ---- */
+/* «تیتر کینتیک» — کلمات با وزن متغیر و درخشش ملایم */
+.kinetic-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: var(--ls-hero);
+  line-height: var(--lh-hero);
+  font-variation-settings: "wght" 800;
+  text-wrap: balance;
+}
+
+.kinetic-title .thin {
+  font-weight: 300;
+  font-variation-settings: "wght" 300;
+  letter-spacing: 0.01em;
+}
+
+/* طلای متنی با درخشش ملایم */
+.gold-text {
+  background: var(--g-gold-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* فالبک خوانا اگر clip-text پشتیبانی نشود */
+  background-color: #b08f4f;
+}
+
+/* حرکت نور روی طلای متنی — فقط با حرکت مجاز */
+@media (prefers-reduced-motion: no-preference) {
+  .gold-text.shimmer {
+    background-image: linear-gradient(
+      100deg,
+      #b08f4f 0%, #d8b978 34%, #fff3d2 50%, #d8b978 66%, #b08f4f 100%
+    );
+    background-size: 220% 100%;
+    animation: gold-sweep 7s var(--ease-inout) infinite;
+  }
+}
+
+@keyframes gold-sweep {
+  0%, 18% { background-position: 120% 0; }
+  55%, 100% { background-position: -40% 0; }
+}
+
+/* ---- فوکوس و انتخاب ---- */
 :focus-visible {
   outline: 2px solid var(--c-gold-deep);
   outline-offset: 3px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
 }
 
-::selection {
-  background: var(--c-gold-soft);
-  color: var(--c-ink);
-}
+::selection { background: var(--c-gold-light); color: var(--c-ink); }
 
-/* ---- کاهش حرکت ---- */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}
-
-/* ---- اسکرول‌بار ظریف ---- */
 @media (pointer: fine) {
   ::-webkit-scrollbar { width: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    background: var(--c-gold-soft);
+    background: var(--c-gold-light);
     border-radius: var(--r-pill);
     border: 3px solid var(--c-cream);
   }
 }
 
-/* ---- ابزارهای عمومی ---- */
+/* ---- ابزارها ---- */
 .container {
   width: 100%;
   max-width: var(--wrap);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
-
-.container-narrow {
-  max-width: var(--wrap-narrow);
-}
+.container-narrow { max-width: var(--wrap-narrow); }
 
 .visually-hidden {
   position: absolute !important;
-  width: 1px;
-  height: 1px;
+  width: 1px; height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
@@ -162,40 +171,100 @@ p { text-wrap: pretty; }
   border-radius: var(--r-md);
   transition: inset-block-start var(--t-fast) var(--ease-out);
 }
+.skip-link:focus-visible { inset-block-start: var(--sp-4); }
 
-.skip-link:focus-visible {
-  inset-block-start: var(--sp-4);
-}
-
-.section {
-  padding-block: clamp(3rem, 8vw, 6rem);
-}
+.section { padding-block: clamp(3.25rem, 9vw, 6.5rem); }
+.section-tight { padding-block: clamp(2rem, 5vw, 3.5rem); }
 
 .section-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-4);
-  margin-block-end: clamp(1.5rem, 4vw, 2.5rem);
+  margin-block-end: clamp(1.5rem, 4.5vw, 2.75rem);
 }
 
+.section-head__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* چشم‌انداز / برچسب بخش */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: var(--fs-caption);
-  letter-spacing: var(--tracking-caption);
-  color: var(--c-gold-deep);
+  font-size: var(--fs-nano);
   font-weight: 600;
-  line-height: 1.6;
+  letter-spacing: var(--ls-wide);
+  color: var(--c-gold-deep);
+  line-height: 1.8;
+  text-transform: uppercase;
 }
 
 .eyebrow::before {
   content: "";
-  inline-size: 1.75rem;
+  inline-size: 1.5rem;
   block-size: 1px;
-  background: var(--c-gold);
+  background: linear-gradient(to left, var(--c-gold), transparent);
+}
+
+.eyebrow--center::after {
+  content: "";
+  inline-size: 1.5rem;
+  block-size: 1px;
+  background: linear-gradient(to right, var(--c-gold), transparent);
 }
 
 .text-muted { color: var(--c-ink-70); }
-.text-soft  { color: var(--c-ink-50); }
+.text-soft { color: var(--c-ink-50); }
+.text-center { text-align: center; }
+
+/* محدوده‌ی خوانایی */
+.measure { max-inline-size: 34rem; }
+.measure-wide { max-inline-size: 44rem; }
+
+/* ---- گرید ذرات طلایی (کانسپت) ---- */
+.gold-dust {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dust {
+  position: absolute;
+  inline-size: var(--d-size, 4px);
+  block-size: var(--d-size, 4px);
+  border-radius: 50%;
+  opacity: var(--d-opacity, 0.5);
+  background:
+    radial-gradient(circle at 32% 28%, #fff8e2 0%, #e6cd97 40%, #c9a86a 75%, #a8874a 100%);
+  box-shadow: 0 0 6px rgba(201, 168, 106, 0.7), 0 0 1px rgba(140, 108, 49, 0.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dust {
+    animation: dust-float var(--d-dur, 10s) ease-in-out infinite alternate;
+    animation-delay: var(--d-delay, 0s);
+  }
+}
+
+@keyframes dust-float {
+  from { transform: translate3d(0, 8px, 0) scale(0.85); }
+  to { transform: translate3d(var(--d-drift, 12px), -34px, 0) scale(1.12); }
+}
+
+/* ---- لوگوی امضای برند (مهر طلایی با خطاطی) ---- */
+.brand-marquee {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.brand-marquee svg { inline-size: 100%; block-size: 100%; }

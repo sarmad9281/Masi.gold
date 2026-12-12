@@ -1,0 +1,32 @@
+{
+  "slug": "plaque-mah",
+  "generatedAt": "2026-12-12T00:31:58.115Z",
+  "images": [
+    {
+      "order": 1,
+      "source": "images-source/plaque-mah/01.png",
+      "sourceBytes": 3714838,
+      "alt_fa": "پلاک هلال ماه با ستاره‌های کنده‌کاری",
+      "sizes": [
+        {
+          "width": 400,
+          "path": "/images/products/plaque-mah/01-400.webp",
+          "bytes": 12950,
+          "quality": 82
+        },
+        {
+          "width": 800,
+          "path": "/images/products/plaque-mah/01-800.webp",
+          "bytes": 112256,
+          "quality": 82
+        },
+        {
+          "width": 1200,
+          "path": "/images/products/plaque-mah/01-1200.webp",
+          "bytes": 175994,
+          "quality": 76
+        }
+      ]
+    }
+  ]
+}

@@ -1,55 +1,86 @@
 /* ============================================================
-   Masi.gold — Design Tokens
-   Spec: docs/01-design-system.md
-   کرم/عاجی/طلایی ملایم، مینیمال لوکس، RTL کامل، Mobile-First
+   Masi.gold — Design Tokens (phase 2)
+   Spec: docs/01-design-system.md + approved 3D concepts
+   کرم/عاجی/طلایی، عمق سه‌بعدی، تایپوگرافی کینتیک فارسی
    ============================================================ */
 
 :root {
-  /* ---- پالت رنگی (فریز شده) ---- */
-  --c-cream: #faf7f2;        /* پس‌زمینه کرم */
-  --c-ivory: #fffdf8;        /* عاجی */
-  --c-gold: #c9a86a;         /* طلایی ملایم — فقط جزئیات */
-  --c-gold-deep: #b08f4f;    /* طلایی تیره‌تر برای هاور/متن روی روشن */
-  --c-gold-soft: #e8d9b8;    /* طلایی بسیار روشن — خط و قاب */
-  --c-ink: #1c1b18;          /* زغالی نرم — متن */
-  --c-ink-70: #4c4a44;       /* متن ثانویه */
-  --c-ink-50: #78756d;       /* متن کم‌رنگ (هنوز خوانا) */
-  --c-line: #ebe4d8;         /* خط جداکننده */
-  --c-cream-deep: #f3ede3;   /* کرم تیره برای بخش‌ها */
-  --c-glass: rgba(255, 253, 248, 0.72);
-  --c-glass-strong: rgba(255, 253, 248, 0.88);
+  /* ---- پالت (فریز شده) + مشتقات طلایی برای عمق ---- */
+  --c-cream: #faf7f2;
+  --c-ivory: #fffdf8;
+  --c-gold: #c9a86a;
+  --c-gold-deep: #a8874a;
+  --c-gold-rich: #b9965a;
+  --c-gold-light: #e8d9b8;
+  --c-gold-pale: #f4ecdc;
+  --c-ink: #1c1b18;
+  --c-ink-70: #4c4a44;
+  --c-ink-50: #78756d;
+  --c-line: #ebe4d8;
+  --c-line-gold: rgba(176, 143, 79, 0.22);
+  --c-cream-deep: #f3ede3;
+  --c-cream-darker: #ece3d4;
+  --c-glass: rgba(255, 253, 248, 0.66);
+  --c-glass-strong: rgba(255, 253, 248, 0.86);
+  --c-glass-border: rgba(255, 255, 255, 0.72);
+  --c-noir: #17160f;
 
-  /* ---- سایه‌های نرم (ابریشم/کاغذ) ---- */
-  --shadow-xs: 0 1px 2px rgba(28, 27, 24, 0.04);
-  --shadow-sm: 0 2px 8px rgba(28, 27, 24, 0.05), 0 1px 2px rgba(28, 27, 24, 0.04);
-  --shadow-md: 0 8px 24px -8px rgba(28, 27, 24, 0.12), 0 2px 6px rgba(28, 27, 24, 0.04);
-  --shadow-lg: 0 24px 48px -24px rgba(28, 27, 24, 0.22), 0 8px 16px -12px rgba(28, 27, 24, 0.08);
-  --shadow-gold: 0 12px 28px -12px rgba(201, 168, 106, 0.45);
-  --shadow-press: 0 1px 2px rgba(28, 27, 24, 0.18) inset;
-  --ring: 0 0 0 3px rgba(201, 168, 106, 0.35);
+  /* ---- گرادیان طلای واقعی (برای سطح فلز) ---- */
+  --g-gold-metal: linear-gradient(
+    148deg,
+    #f7ecd0 0%,
+    #e7d3a2 16%,
+    #cbab6d 38%,
+    #b4924f 56%,
+    #d9c08d 76%,
+    #9c7a3b 100%
+  );
+  --g-gold-btn: linear-gradient(180deg, #d3b377 0%, #bd9c60 55%, #ad8a4c 100%);
+  --g-gold-btn-hover: linear-gradient(180deg, #dabb80 0%, #c4a367 55%, #b5914f 100%);
+  --g-gold-text: linear-gradient(175deg, #d8b978 8%, #b08f4f 58%, #8f6f35 96%);
+  --g-silk: radial-gradient(120% 90% at 72% 12%, #fffefb 0%, transparent 55%),
+    linear-gradient(155deg, #f8f2e6 0%, #eddec3 52%, #e0caa4 100%);
+  --g-ivory-fade: linear-gradient(180deg, rgba(250, 247, 242, 0) 0%, var(--c-cream) 88%);
+
+  /* ---- سایه‌های با عمق (ابریشم + فلز) ---- */
+  --sh-xs: 0 1px 2px rgba(28, 27, 24, 0.05);
+  --sh-sm: 0 2px 10px rgba(28, 27, 24, 0.05), 0 1px 2px rgba(28, 27, 24, 0.04);
+  --sh-md: 0 10px 28px -10px rgba(28, 27, 24, 0.14), 0 3px 8px rgba(28, 27, 24, 0.04);
+  --sh-lg: 0 32px 60px -28px rgba(28, 27, 24, 0.26), 0 10px 20px -14px rgba(28, 27, 24, 0.1);
+  --sh-xl: 0 48px 90px -40px rgba(28, 27, 24, 0.34), 0 18px 36px -22px rgba(28, 27, 24, 0.14);
+  --sh-gold: 0 14px 34px -14px rgba(168, 135, 74, 0.55);
+  --sh-gold-soft: 0 8px 24px -12px rgba(168, 135, 74, 0.4);
+  --sh-metal: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 -2px 3px rgba(94, 70, 26, 0.3) inset,
+    0 18px 34px -16px rgba(122, 92, 36, 0.5);
+  --ring: 0 0 0 3px rgba(201, 168, 106, 0.4);
 
   /* ---- تایپوگرافی فارسی ---- */
-  --font-display: "Peyda", "Estedad", "Vazirmatn", "Tahoma", sans-serif; /* تیترها — Peyda در صورت لایسنس */
-  --font-body: "Vazirmatn", "Tahoma", sans-serif;                        /* متن‌ها */
+  --font-display: "Estedad", "Vazirmatn", sans-serif;
+  --font-body: "Vazirmatn", "Tahoma", sans-serif;
 
-  --fs-display: clamp(2.1rem, 8.5vw, 4.5rem);
-  --fs-h1: clamp(1.7rem, 5.5vw, 2.75rem);
-  --fs-h2: clamp(1.35rem, 4.2vw, 2rem);
-  --fs-h3: clamp(1.1rem, 3.2vw, 1.35rem);
+  --fs-hero: clamp(2.5rem, 11.5vw, 5.6rem);
+  --fs-display: clamp(2rem, 7.5vw, 3.6rem);
+  --fs-h1: clamp(1.65rem, 5.2vw, 2.6rem);
+  --fs-h2: clamp(1.3rem, 4vw, 1.9rem);
+  --fs-h3: clamp(1.08rem, 3vw, 1.3rem);
   --fs-body: 1rem;
   --fs-sm: 0.875rem;
   --fs-caption: 0.8125rem;
   --fs-micro: 0.75rem;
+  --fs-nano: 0.6875rem;
 
-  --lh-display: 1.25;
-  --lh-heading: 1.4;
-  --lh-body: 1.9;
+  --lh-hero: 1.16;
+  --lh-display: 1.24;
+  --lh-heading: 1.42;
+  --lh-body: 1.95;
   --lh-caption: 1.7;
 
-  --tracking-display: -0.01em;
-  --tracking-caption: 0.02em;
+  --ls-hero: -0.02em;
+  --ls-display: -0.015em;
+  --ls-caption: 0.04em;
+  --ls-wide: 0.16em;
 
-  /* ---- فاصله‌ها (مقیاس ۴) ---- */
+  /* ---- فاصله (مقیاس ۴) ---- */
   --sp-1: 0.25rem;
   --sp-2: 0.5rem;
   --sp-3: 0.75rem;
@@ -62,42 +93,51 @@
   --sp-16: 4rem;
   --sp-20: 5rem;
   --sp-24: 6rem;
+  --sp-32: 8rem;
 
-  /* ---- شعاع گوشه ---- */
-  --r-sm: 0.5rem;
+  /* ---- شعاع ---- */
+  --r-xs: 0.375rem;
+  --r-sm: 0.625rem;
   --r-md: 0.875rem;
   --r-lg: 1.25rem;
   --r-xl: 1.75rem;
+  --r-2xl: 2.25rem;
   --r-pill: 999px;
 
-  /* ---- هدف لمسی و ظرف ---- */
+  /* ---- ابعاد و ریتم ---- */
   --touch: 48px;
-  --wrap: 72rem;
-  --wrap-narrow: 42rem;
-  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --wrap: 76rem;
+  --wrap-narrow: 44rem;
+  --gutter: clamp(1rem, 4.4vw, 2.75rem);
+  --nav-h: 4.5rem;
 
-  /* ---- حرکت (با احترام به prefers-reduced-motion) ---- */
+  /* ---- حرکت ---- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --t-fast: 160ms;
-  --t-med: 280ms;
-  --t-slow: 520ms;
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --t-fast: 150ms;
+  --t-med: 300ms;
+  --t-slow: 600ms;
+  --t-lazy: 1000ms;
 
   /* ---- عمق سه‌بعدی ---- */
-  --perspective: 1100px;
-  --z-nav: 50;
-  --z-overlay: 100;
-
-  /* ---- نوارهای امن iOS ---- */
+  --persp: 1200px;
+  --persp-near: 800px;
+  --z-base: 1;
+  --z-sticky: 40;
+  --z-nav: 60;
+  --z-sheet: 100;
+  --z-modal: 120;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* احترام به کاربران حساس به حرکت — انیمیشن‌ها خاموش می‌شوند */
+/* ---- حرکت کاهش‌یافته: همه‌ی انیمیشن‌ها خاموش ---- */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --t-fast: 0ms;
     --t-med: 0ms;
     --t-slow: 0ms;
+    --t-lazy: 0ms;
   }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

@@ -1,468 +1,669 @@
 /* ============================================================
-   Masi.gold — Page layouts
-   هیرو سه‌بعدی شناور، کالکشن نامتقارن، بخش‌های صفحه اصلی، فوتر
+   Masi.gold — Pages (phase 2)
+   هیرو سه‌بعدی با قاب طلایی، پاسیو مرواریدی، ویوور 3D، فروشگاه،
+   کالکشن، صفحات ثابت، فوتر
    ============================================================ */
 
-/* ---------------- هیرو ---------------- */
+/* ==================== هیرو خانه ==================== */
+/* کانسپت تأییدشده: پلاک طلایی مزّین در مرکز، محصول روی آن شناور،
+   تیتر نمایشی روی زمینه‌ی کرم زیر پلاک، کارت‌های بادبزنی. */
+
 .hero {
   position: relative;
   overflow: clip;
   isolation: isolate;
-  padding-block: clamp(2.5rem, 7vw, 5rem) clamp(3rem, 8vw, 6rem);
+  padding-block: clamp(0.5rem, 2vw, 1.25rem) clamp(2rem, 5vw, 3.5rem);
 }
 
 .hero__bg {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   background:
-    radial-gradient(60% 70% at 80% 10%, rgba(201, 168, 106, 0.16), transparent 62%),
-    radial-gradient(50% 60% at 15% 90%, rgba(232, 217, 184, 0.35), transparent 65%);
+    radial-gradient(58% 56% at 50% 8%, rgba(255, 253, 248, 0.9), transparent 62%),
+    radial-gradient(70% 46% at 50% 0%, rgba(201, 168, 106, 0.14), transparent 70%),
+    radial-gradient(44% 40% at 8% 96%, rgba(232, 217, 184, 0.34), transparent 66%),
+    linear-gradient(180deg, #FFFDF8 0%, var(--c-cream) 58%, var(--c-cream) 100%);
 }
 
-/* ذرات طلایی سبک */
-.hero__particles {
+/* ابریشم ظریف */
+.hero__bg::after {
+  content: "";
   position: absolute;
   inset: 0;
+  background:
+    repeating-linear-gradient(108deg, rgba(255, 255, 255, 0.5) 0 2px, transparent 2px 18px),
+    repeating-linear-gradient(70deg, rgba(176, 143, 79, 0.03) 0 1px, transparent 1px 22px);
+  mix-blend-mode: soft-light;
+  opacity: 0.8;
+}
+
+.hero__layout {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: center;
+}
+
+/* ---------- صحنه‌ی سه‌بعدی ---------- */
+.hero__stage-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  padding-block-start: clamp(0.5rem, 2vw, 1.5rem);
+  z-index: 1;
+}
+
+.hero__stage {
+  --px: 0px;
+  --py: 0px;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  inline-size: min(88vw, 25rem);
+  aspect-ratio: 440 / 380;
+  perspective: var(--persp);
+  transform-style: preserve-3d;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero__stage:active { cursor: grabbing; }
+
+.hero__halo {
+  position: absolute;
+  inset: 6% 0 2%;
   z-index: -1;
-  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(201, 168, 106, 0.3), rgba(232, 217, 184, 0.12) 58%, transparent 80%);
+  filter: blur(10px);
+  transform: translateZ(-120px) scale(1.08);
+}
+
+/* پلاک طلایی — هم‌نسبت با SVG (۴۴۰×۳۸۰) */
+.hero__frame {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  aspect-ratio: 440 / 380;
+  z-index: 0;
+  transform:
+    translate3d(calc(var(--px) * -0.16), calc(var(--py) * -0.16), 0)
+    rotateX(calc(var(--rx) * 0.5))
+    rotateY(calc(var(--ry) * 0.5));
+  transform-style: preserve-3d;
+  transition: transform 90ms linear;
+  filter: drop-shadow(0 26px 34px rgba(120, 92, 36, 0.22));
+}
+
+.hero__frame svg { inline-size: 100%; block-size: 100%; display: block; }
+
+/* متن داخل پلاک — مثل کانسپت */
+.hero__frame-copy {
+  position: absolute;
+  inset: 21% 17% 25%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  text-align: center;
+  transform:
+    translate3d(calc(var(--px) * 0.12), calc(var(--py) * 0.12), 26px)
+    rotateX(calc(var(--rx) * 0.3))
+    rotateY(calc(var(--ry) * 0.3));
+  transition: transform 90ms linear;
   pointer-events: none;
 }
 
-.hero__particles span {
+.hero__kicker {
+  font-size: 0.5rem;
+  letter-spacing: 0.3em;
+  font-weight: 700;
+  color: rgba(110, 84, 34, 0.72);
+  direction: ltr;
+}
+
+.hero__headline {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 7.2vw, 2.35rem);
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+  color: #4a3715;
+  text-shadow: 0 1px 0 rgba(255, 250, 236, 0.65);
+  text-wrap: balance;
+}
+
+.hero__headline em {
+  font-style: normal;
+  color: #6E4F1A;
+  position: relative;
+  text-shadow: 0 1px 0 rgba(255, 250, 236, 0.8);
+}
+
+.hero__pledge {
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  color: rgba(110, 84, 34, 0.64);
+  margin-block-start: 2px;
+}
+
+/* ---------- مدالیون محصول، شناور روی لبه‌ی پایین پلاک ---------- */
+.hero__piece {
   position: absolute;
-  inline-size: var(--size, 4px);
-  block-size: var(--size, 4px);
+  inset-block-end: 1%;
+  inset-inline-start: 1%;
+  z-index: 3;
+  inline-size: 36%;
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #e9d7ae, #c9a86a 70%);
-  box-shadow: 0 0 8px rgba(201, 168, 106, 0.55);
-  opacity: 0.55;
-  animation: float-particle var(--dur, 12s) linear infinite;
-  animation-delay: var(--delay, 0s);
+  transform:
+    translate3d(calc(var(--px) * 0.55), calc(var(--py) * 0.55), 84px)
+    rotateY(calc(var(--ry) * 0.45))
+    rotateX(calc(var(--rx) * -0.3));
+  transition: transform 90ms linear;
 }
 
-@keyframes float-particle {
-  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
-  12%  { opacity: 0.6; }
-  100% { transform: translate3d(var(--drift, 20px), -110px, 0) scale(0.7); opacity: 0; }
+.hero__piece img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 252, 242, 0.92);
+  box-shadow:
+    0 28px 40px -22px rgba(90, 64, 20, 0.62),
+    0 8px 18px -12px rgba(28, 27, 24, 0.36),
+    0 0 0 1.5px rgba(176, 143, 79, 0.75),
+    0 0 0 8px rgba(201, 168, 106, 0.16);
 }
 
-.hero__inner {
+.hero__piece-fallback {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--g-gold-metal);
+  box-shadow: var(--sh-metal);
+}
+
+/* ---------- بج‌های شیشه‌ای ---------- */
+.hero__float {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--c-glass-strong);
+  border: 1px solid var(--c-glass-border);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: var(--sh-md);
+  font-size: var(--fs-nano);
+  font-weight: 700;
+  color: var(--c-ink);
+  white-space: nowrap;
+  transition: transform 90ms linear;
+}
+
+.hero__float svg { inline-size: 13px; block-size: 13px; color: var(--c-gold-deep); }
+
+.hero__float--weight {
+  inset-block-end: 3%;
+  inset-inline-start: 33%;
+  transform: translate3d(calc(var(--px) * 0.8), calc(var(--py) * 0.8), 96px);
+}
+
+.hero__float--tag {
+  inset-block-start: 8%;
+  inset-inline-end: -2%;
+  color: var(--c-gold-deep);
+  transform: translate3d(calc(var(--px) * 1), calc(var(--py) * 1), 110px);
+}
+
+/* ---------- (ادامه‌ی متن هیرو) ---------- */
+
+.hero__lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-3);
+  max-inline-size: 34rem;
+  padding-block-start: var(--sp-2);
+}
+
+.hero__lead .eyebrow { font-size: 0.62rem; }
+
+.hero__sub {
+  font-size: var(--fs-sm);
+  line-height: 1.85;
+  color: var(--c-ink-70);
+  max-inline-size: 27rem;
+}
+
+.hero__cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; }
+
+.hero__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-block-start: var(--sp-1);
+  padding-block-start: var(--sp-3);
+  border-block-start: 1px solid var(--c-line);
+  inline-size: 100%;
+}
+
+.hero__badges span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-nano);
+  font-weight: 600;
+  color: var(--c-ink-70);
+}
+
+.hero__badges svg { inline-size: 14px; block-size: 14px; color: var(--c-gold-deep); flex-shrink: 0; }
+
+/* ---------- کارت‌های بادبزنی شماره‌دار (کانسپت موبایل) ---------- */
+.hero-fan {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0;
+  margin-block-start: clamp(1.75rem, 6vw, 2.75rem);
+  margin-block-end: clamp(5.5rem, 20vw, 7rem);
+  padding-block-end: 1.4rem;
+  min-block-size: 13.5rem;
+}
+
+.hero-fan__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(29vw, 10rem);
+  padding: 0.55rem 0.55rem 0.7rem;
+  border-radius: 1.05rem;
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line-gold);
+  box-shadow: 0 16px 30px -18px rgba(110, 82, 32, 0.5), 0 4px 10px -6px rgba(28, 27, 24, 0.14);
+  text-decoration: none;
+  color: var(--c-ink);
+  transform: rotate(calc((var(--i) - 1) * 3.2deg)) translateY(calc(var(--i) * 5px));
+  transition: transform var(--t-med) var(--ease-out), box-shadow var(--t-med);
+}
+
+.hero-fan__card + .hero-fan__card { margin-inline-start: -0.35rem; }
+
+/* کارت کنار بادبزن نباید متنش را برش دهد */
+.hero-fan__card { overflow: hidden; }
+
+.hero-fan__card:nth-child(1) { z-index: 3; transform: rotate(-3.2deg) translateY(-8px) scale(1.04); }
+.hero-fan__card:nth-child(2) { z-index: 2; }
+.hero-fan__card:nth-child(3) { z-index: 1; }
+
+@media (hover: hover) {
+  .hero-fan__card:hover {
+    transform: rotate(0deg) translateY(-6px) scale(1.03);
+    box-shadow: var(--sh-lg);
+    z-index: 9;
+  }
+}
+
+.hero-fan__num {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-start: 0.45rem;
+  z-index: 2;
   display: grid;
-  gap: clamp(2rem, 6vw, 4rem);
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border-radius: 50%;
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-xs);
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--c-gold-deep);
+}
+
+.hero-fan__flag {
+  position: absolute;
+  inset-block-start: 0.45rem;
+  inset-inline-end: 0.4rem;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--g-gold-metal);
+  color: #fffdf8;
+  font-size: 0.53rem;
+  font-weight: 700;
+  box-shadow: var(--sh-xs);
+}
+
+.hero-fan__card:nth-child(n + 2) .hero-fan__flag {
+  background: linear-gradient(160deg, #8FBF8A, #5E9B5B);
+}
+
+.hero-fan__media {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  background: var(--c-cream-deep);
+}
+
+.hero-fan__media img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+
+.hero-fan__name {
+  margin-block-start: 0.5rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hero-fan__weight {
+  margin-block-start: 0.15rem;
+  white-space: nowrap;
+  font-size: 0.55rem;
+  font-weight: 600;
+  color: var(--c-gold-deep);
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.hero-fan__dots {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.hero-fan__dots i {
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--c-line-strong);
+}
+
+.hero-fan__dots i:first-child { background: var(--c-gold-deep); inline-size: 14px; border-radius: var(--r-pill); }
+
+/* ---------- دسکتاپ: هیرو دو ستونی (کانسپت دسکتاپ) ---------- */
+@media (min-width: 960px) {
+  .hero { padding-block: clamp(1rem, 3vw, 2rem) clamp(3rem, 6vw, 5rem); }
+
+  .hero__layout {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    justify-items: stretch;
+    text-align: start;
+  }
+
+  .hero__stage-wrap { padding-block-start: 0; }
+
+  .hero__stage { inline-size: min(100%, 34rem); margin-inline: auto; }
+
+  .hero__piece { inset-block-end: -4%; inset-inline-start: 0; inline-size: 30%; }
+
+  .hero__headline { font-size: clamp(1.9rem, 2.5vw, 2.6rem); }
+  .hero__kicker { font-size: 0.55rem; }
+
+  .hero__lead {
+    align-items: flex-start;
+    text-align: start;
+    max-inline-size: 32rem;
+  }
+
+  .hero__sub { font-size: var(--fs-body); max-inline-size: 26rem; }
+  .hero__cta { justify-content: flex-start; }
+  .hero__badges { justify-content: flex-start; }
+
+  .hero__float--weight { inset-inline-start: 27%; inset-block-end: 4%; }
+  .hero__float--tag { inset-inline-end: 0; }
+
+  .hero-fan {
+    margin-block-start: clamp(2rem, 4vw, 3rem);
+    min-block-size: 17rem;
+    gap: 0.4rem;
+  }
+
+  .hero-fan__card { inline-size: 11rem; }
+  .hero-fan__card .hero-fan__name { font-size: 0.76rem; }
+}
+
+/* ==================== نوار اعتماد زیر هیرو ==================== */
+.trust-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4);
+  max-inline-size: var(--w-container);
+  margin-inline: auto;
+}
+
+@media (min-width: 480px) { .trust-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 720px) {
+  .trust-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); }
+}
+
+.trust-strip__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-xs);
+}
+
+.trust-strip__item > svg {
+  inline-size: 22px;
+  block-size: 22px;
+  color: var(--c-gold-deep);
+  flex-shrink: 0;
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: var(--r-md);
+  background: linear-gradient(150deg, rgba(201, 168, 106, 0.18), rgba(201, 168, 106, 0.05));
+  border: 1px solid var(--c-line-gold);
+}
+
+.trust-strip__text { display: flex; flex-direction: column; gap: 1px; min-inline-size: 0; }
+.trust-strip__text strong { font-size: var(--fs-caption); font-weight: 700; }
+.trust-strip__text span { font-size: var(--fs-nano); color: var(--c-ink-50); }
+
+/* ==================== کالکشن نامتقارن ==================== */
+.collection-layout {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+@media (min-width: 720px) {
+  .collection-layout {
+    grid-template-columns: 1.3fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .collection-tile:first-child { grid-row: span 2; }
+}
+
+.collection-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-block-size: 12rem;
+  padding: var(--sp-5);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-sm);
+  transition: transform var(--t-med) var(--ease-out), box-shadow var(--t-med);
+}
+
+.collection-tile picture,
+.collection-tile img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform var(--t-slow) var(--ease-out);
+}
+
+.collection-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(23, 20, 12, 0.62), rgba(23, 20, 12, 0.1) 52%, transparent);
+}
+
+@media (hover: hover) {
+  .collection-tile:hover { box-shadow: var(--sh-lg); transform: translateY(-3px); }
+  .collection-tile:hover img { transform: scale(1.05); }
+}
+
+@media (min-width: 720px) { .collection-tile:first-child { min-block-size: 100%; } }
+
+.collection-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  inline-size: 100%;
+  color: #fffdf8;
+}
+
+.collection-tile__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #FFFCF2;
+  text-shadow: 0 2px 12px rgba(40, 30, 12, 0.45);
+  line-height: 1.25;
+}
+
+.collection-tile__meta {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  opacity: 0.95;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.collection-tile__meta svg { inline-size: 13px; block-size: 13px; }
+
+/* ==================== گرید محصولات ==================== */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-3);
+  align-items: stretch;
+  grid-auto-rows: auto;
+}
+
+/* کارت‌ها هم‌ارتفاع: رسانهٔ مربع + بدنهٔ ثابت */
+.product-grid .product-card {
+  block-size: 100%;
+  justify-content: flex-start;
+}
+
+@media (min-width: 640px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6) var(--sp-4); } }
+@media (min-width: 1080px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-8) var(--sp-5); } }
+
+/* ==================== داستان برند ==================== */
+.brand-story {
+  display: grid;
+  gap: clamp(1.5rem, 5vw, 3.5rem);
   align-items: center;
 }
 
-@media (min-width: 960px) {
-  .hero__inner { grid-template-columns: 1.05fr 1fr; }
+@media (min-width: 900px) { .brand-story { grid-template-columns: 1fr 1fr; } }
+
+.brand-story__media {
+  position: relative;
+  aspect-ratio: 4 / 3.6;
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-lg);
+  background: var(--g-silk);
 }
 
-.hero__copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-5);
-  max-inline-size: 36rem;
+.brand-story__media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 
-.hero__title {
-  font-size: var(--fs-display);
-  font-weight: 800;
-  line-height: var(--lh-display);
-  letter-spacing: -0.015em;
-}
-
-.hero__title .gold {
-  background: linear-gradient(180deg, #cdab6c 10%, #a8874a 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.hero__lead {
-  font-size: clamp(0.95rem, 2.4vw, 1.08rem);
-  color: var(--c-ink-70);
-  max-inline-size: 30rem;
-  line-height: var(--lh-body);
-}
-
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  margin-block-start: var(--sp-2);
-}
-
-.hero__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-5);
-  margin-block-start: var(--sp-4);
-  font-size: var(--fs-caption);
-  color: var(--c-ink-50);
-}
-
-.hero__meta span {
+/* کارت شیشه‌ای شناور روی تصویر داستان */
+.brand-story__chip {
+  position: absolute;
+  inset-block-end: var(--sp-4);
+  inset-inline-start: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-glass-strong);
+  border: 1px solid var(--c-glass-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sh-lg);
+  font-size: var(--fs-nano);
+  font-weight: 600;
+  color: var(--c-ink);
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.hero__meta svg { color: var(--c-gold-deep); }
+.brand-story__chip svg { inline-size: 14px; height: 14px; color: var(--c-gold-deep); }
 
-/* صحنه سه‌بعدی هیرو — لایه‌های شناور با پارالاکس */
-.hero__stage {
-  --px: 0px;
-  --py: 0px;
-  --stage-rx: 0deg;
-  --stage-ry: 0deg;
-  position: relative;
-  aspect-ratio: 4 / 4.4;
-  max-inline-size: 30rem;
-  margin-inline: auto;
-  width: 100%;
-  perspective: var(--perspective);
-  transform-style: preserve-3d;
-}
-
-.hero__layer {
-  position: absolute;
-  border-radius: var(--r-xl);
-  transform-style: preserve-3d;
-  transition: transform var(--t-slow) var(--ease-out);
-}
-
-/* لایه ابریشم / پس‌زمینه */
-.hero__layer--silk {
-  inset: 6% 4% 8% 2%;
-  background:
-    radial-gradient(120% 90% at 70% 15%, #fffefb 0%, transparent 55%),
-    linear-gradient(150deg, #f6efe2, #eadbc0 60%, #e2cfae);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.8) inset,
-    var(--shadow-lg);
-  transform:
-    translate3d(calc(var(--px) * -0.5), calc(var(--py) * -0.5), -60px)
-    rotateX(var(--stage-rx)) rotateY(var(--stage-ry));
-  overflow: hidden;
-}
-
-.hero__layer--silk::before {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background:
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.32) 0 2px, transparent 2px 14px),
-    repeating-linear-gradient(65deg, rgba(176, 143, 79, 0.05) 0 1px, transparent 1px 18px);
-  mix-blend-mode: soft-light;
-}
-
-/* قاب طلایی */
-.hero__layer--frame {
-  inset: 12% 10% 14% 8%;
-  border-radius: calc(var(--r-xl) + 4px);
-  border: 1px solid rgba(176, 143, 79, 0.4);
-  box-shadow: 0 0 0 6px rgba(255, 253, 248, 0.5), 0 0 0 7px rgba(201, 168, 106, 0.28) inset;
-  transform:
-    translate3d(calc(var(--px) * -0.2), calc(var(--py) * -0.2), -20px)
-    rotateX(var(--stage-rx)) rotateY(var(--stage-ry));
-}
-
-/* plaque/محصول — تصویر یا SVG نمادین */
-.hero__layer--piece {
-  inset: 18% 22% 22% 22%;
-  display: grid;
-  place-items: center;
-  transform:
-    translate3d(calc(var(--px) * 0.55), calc(var(--py) * 0.55), 60px)
-    rotateX(calc(var(--stage-rx) * -1.4)) rotateY(calc(var(--stage-ry) * -1.4));
-}
-
-.hero__layer--piece > * {
-  inline-size: 100%;
-  block-size: 100%;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at 32% 26%, #fff9ea 0%, #f2e2b8 18%, #d9bc7f 45%, #b9965a 75%, #8f6f35 100%);
-  box-shadow:
-    0 2px 2px rgba(255, 255, 255, 0.6) inset,
-    0 -10px 20px rgba(110, 82, 32, 0.45) inset,
-    0 30px 50px -22px rgba(110, 82, 32, 0.7),
-    0 10px 20px -12px rgba(28, 27, 24, 0.35);
-  color: rgba(255, 251, 238, 0.95);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2.4rem, 7vw, 3.6rem);
-  padding-block-end: 0.12em;
-  text-shadow: 0 2px 3px rgba(110, 82, 32, 0.45);
-}
-
-/* لایه کارت شیشه‌ای کوچک */
-.hero__layer--tag {
-  inset-block-end: 4%;
-  inset-inline-start: -2%;
-  inset-inline-end: auto;
-  padding: var(--sp-3) var(--sp-4);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  border-radius: var(--r-pill);
-  background: var(--c-glass-strong);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--shadow-lg);
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  transform: translate3d(calc(var(--px) * 0.9), calc(var(--py) * 0.9), 110px);
-  white-space: nowrap;
-}
-
-.hero__layer--tag svg { color: var(--c-gold-deep); }
-
-.hero__layer--tag2 {
-  inset-block-start: 6%;
-  inset-inline-end: -1%;
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-pill);
-  background: var(--c-glass-strong);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--shadow-lg);
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--c-ink-70);
-  transform: translate3d(calc(var(--px) * 1.2), calc(var(--py) * 1.2), 130px);
-  white-space: nowrap;
-}
-
-/* هاله نور زیر برش */
-.hero__glow {
-  position: absolute;
-  inset-inline: 15%;
-  inset-block-end: 2%;
-  block-size: 14%;
-  background: radial-gradient(closest-side, rgba(201, 168, 106, 0.4), transparent);
-  filter: blur(12px);
-  transform: translateZ(-40px);
-  z-index: -1;
-}
-
-/* ---------------- کالکشن نامتقارن ---------------- */
-.collection-grid {
-  display: grid;
-  gap: var(--sp-4);
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 720px) {
-  .collection-grid {
-    grid-template-columns: 1.25fr 1fr;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-  .collection-card:first-child { grid-row: span 2; }
-}
-
-.collection-card {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  min-block-size: 13rem;
-  padding: var(--sp-5);
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--t-med) var(--ease-out), box-shadow var(--t-med) var(--ease-out);
-}
-
-.collection-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
-}
-
-@media (min-width: 720px) {
-  .collection-card:first-child { min-block-size: 100%; }
-}
-
-.collection-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--collection-bg, linear-gradient(150deg, #f2e7d3, #dfcaa2));
-  transition: transform var(--t-slow) var(--ease-out);
-}
-
-.collection-card:hover::before { transform: scale(1.03); }
-
-.collection-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(to top, rgba(28, 27, 24, 0.45), rgba(28, 27, 24, 0.05) 55%, transparent);
-}
-
-.collection-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  color: #fffdf8;
-}
-
-.collection-card__name {
-  font-family: var(--font-display);
-  font-size: var(--fs-h3);
-  font-weight: 700;
-}
-
-.collection-card__meta {
-  font-size: var(--fs-caption);
-  opacity: 0.85;
-}
-
-/* ---------------- گرید محصولات ---------------- */
-.product-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-4) var(--sp-4);
-}
-
-@media (min-width: 640px) {
-  .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
-}
-
-@media (min-width: 1024px) {
-  .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-6) var(--sp-5); }
-}
-
-/* ---------------- داستان برند ---------------- */
-.story {
-  display: grid;
-  gap: clamp(1.5rem, 5vw, 3rem);
-  align-items: center;
-}
-
-@media (min-width: 900px) {
-  .story { grid-template-columns: 1fr 1fr; }
-}
-
-.story__media {
-  position: relative;
-  aspect-ratio: 4 / 3.4;
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  background:
-    radial-gradient(90% 90% at 70% 20%, #fffdf8, transparent 55%),
-    linear-gradient(160deg, #efe3cc, #d9c39a);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-lg);
-}
-
-.story__media::before {
-  content: "";
-  position: absolute;
-  inset: 12%;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 28%, #fff9ea 0%, #f0dfb6 20%, #d5b87c 48%, #b0904f 76%, #8a6a30 100%);
-  box-shadow:
-    0 2px 2px rgba(255, 255, 255, 0.6) inset,
-    0 -8px 18px rgba(110, 82, 32, 0.4) inset,
-    0 24px 40px -20px rgba(110, 82, 32, 0.55);
-}
-
-.story__media::after {
-  content: "Masi";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2rem, 6vw, 3rem);
-  color: rgba(255, 251, 238, 0.92);
-  text-shadow: 0 2px 4px rgba(110, 82, 32, 0.5);
-  padding-block-end: 0.15em;
-}
-
-.story__copy {
+.brand-story__copy {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
 }
 
-.story__quote {
+.brand-story__quote {
   font-family: var(--font-display);
   font-size: var(--fs-h2);
-  font-weight: 700;
-  line-height: 1.6;
+  font-weight: 750;
+  line-height: 1.55;
 }
 
-/* ---------------- اعتمادسازی ---------------- */
-.trust-grid {
-  display: grid;
-  gap: var(--sp-4);
-  grid-template-columns: 1fr;
-}
+.brand-story__copy p { color: var(--c-ink-70); font-size: var(--fs-sm); }
 
-@media (min-width: 640px) {
-  .trust-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-.trust-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  padding: var(--sp-6);
-  border-radius: var(--r-lg);
-  background: var(--c-ivory);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-xs);
-}
-
-.trust-item__icon {
-  display: grid;
-  place-items: center;
-  inline-size: 3rem;
-  block-size: 3rem;
-  border-radius: var(--r-md);
-  background: linear-gradient(160deg, rgba(201, 168, 106, 0.18), rgba(201, 168, 106, 0.06));
-  border: 1px solid rgba(201, 168, 106, 0.24);
-  color: var(--c-gold-deep);
-}
-
-.trust-item__icon svg { inline-size: 24px; block-size: 24px; }
-
-.trust-item h3 {
-  font-family: var(--font-body);
-  font-size: var(--fs-body);
-  font-weight: 700;
-}
-
-.trust-item p {
-  font-size: var(--fs-caption);
-  color: var(--c-ink-70);
-  line-height: var(--lh-caption);
-}
-
-/* ---------------- CTA واتساپ ---------------- */
+/* ==================== CTA واتساپ ==================== */
 .cta-band {
   position: relative;
   overflow: hidden;
-  border-radius: var(--r-xl);
-  padding: clamp(2rem, 6vw, 4rem);
+  border-radius: var(--r-2xl);
+  padding: clamp(2rem, 6.5vw, 4.25rem);
   background:
-    radial-gradient(80% 120% at 85% 10%, rgba(201, 168, 106, 0.3), transparent 55%),
-    linear-gradient(150deg, #f5ecdd, #e9d8b9 55%, #dfc9a1);
+    radial-gradient(80% 130% at 88% 6%, rgba(201, 168, 106, 0.34), transparent 56%),
+    linear-gradient(152deg, #f7efe1, #ecdcbe 52%, #e0caa2);
   border: 1px solid rgba(176, 143, 79, 0.3);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--sh-lg);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -473,44 +674,54 @@
 .cta-band::before {
   content: "";
   position: absolute;
-  inset-inline-end: -8%;
-  inset-block-start: -30%;
-  inline-size: 22rem;
-  block-size: 22rem;
+  inset-inline-end: -10%;
+  inset-block-start: -38%;
+  inline-size: 24rem;
+  block-size: 24rem;
   border-radius: 50%;
-  border: 1px solid rgba(176, 143, 79, 0.25);
-  box-shadow: 0 0 0 40px rgba(176, 143, 79, 0.06), 0 0 0 80px rgba(255, 253, 248, 0.16);
+  border: 1px solid rgba(176, 143, 79, 0.28);
+  box-shadow: 0 0 0 44px rgba(176, 143, 79, 0.06), 0 0 0 88px rgba(255, 253, 248, 0.16);
   z-index: -1;
 }
 
 .cta-band h2 { max-inline-size: 26rem; }
+.cta-band p { color: var(--c-ink-70); max-inline-size: 32rem; font-size: var(--fs-sm); }
 
-.cta-band p {
-  color: var(--c-ink-70);
-  max-inline-size: 32rem;
-}
-
-/* ---------------- فوتر ---------------- */
+/* ==================== فوتر ==================== */
 .site-footer {
   margin-block-start: clamp(3rem, 8vw, 6rem);
-  padding-block: clamp(2.5rem, 6vw, 4rem) calc(6.5rem + var(--safe-bottom));
-  background: linear-gradient(180deg, rgba(243, 237, 227, 0), var(--c-cream-deep));
+  padding-block: clamp(2.75rem, 7vw, 4.5rem) calc(6.75rem + var(--safe-bottom));
+  background:
+    radial-gradient(70% 90% at 50% 0%, rgba(201, 168, 106, 0.08), transparent 60%),
+    var(--c-cream-deep);
   border-block-start: 1px solid var(--c-line);
 }
 
-@media (min-width: 900px) {
-  .site-footer { padding-block-end: clamp(2.5rem, 6vw, 4rem); }
-}
+@media (min-width: 960px) { .site-footer { padding-block-end: clamp(2.75rem, 7vw, 4.5rem); } }
 
 .footer-grid {
   display: grid;
-  gap: var(--sp-8);
-  grid-template-columns: 1fr;
+  gap: var(--sp-6) var(--sp-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
 }
 
+.footer-brand { grid-column: 1 / -1; }
+
 @media (min-width: 720px) {
-  .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; }
+  .footer-grid { grid-template-columns: 1.6fr 1fr 1fr; gap: var(--sp-8); }
+  .footer-brand { grid-column: auto; }
 }
+
+.footer-brand .brand {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: start;
+}
+
+.footer-brand .brand-marquee { inline-size: 2.4rem; block-size: 2.4rem; }
 
 .footer-brand p {
   margin-block-start: var(--sp-3);
@@ -527,11 +738,7 @@
   margin-block-end: var(--sp-3);
 }
 
-.footer-col ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
+.footer-col ul { display: flex; flex-direction: column; gap: 2px; }
 
 .footer-col a {
   display: inline-flex;
@@ -543,7 +750,14 @@
   transition: color var(--t-fast);
 }
 
-.footer-col a:hover { color: var(--c-gold-deep); }
+.footer-col a svg { inline-size: 17px; block-size: 17px; flex-shrink: 0; }
+
+@media (max-width: 719px) {
+  .footer-col ul { gap: 0; }
+  .footer-col a { min-block-size: 36px; }
+}
+
+@media (hover: hover) { .footer-col a:hover { color: var(--c-gold-deep); } }
 
 .footer-bottom {
   margin-block-start: var(--sp-8);
@@ -554,32 +768,865 @@
   gap: var(--sp-2) var(--sp-4);
   align-items: center;
   justify-content: space-between;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-nano);
   color: var(--c-ink-50);
 }
 
-/* ---------------- صفحه وضعیت فاز ۱ ---------------- */
-.status-page {
-  padding-block: clamp(2rem, 6vw, 4rem);
+/* ==================== فروشگاه ==================== */
+.shop-head {
+  padding-block: clamp(1.75rem, 4.5vw, 2.75rem) var(--sp-5);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
 }
+
+.shop-head h1 { font-size: var(--fs-display); }
+
+.shop-toolbar {
+  position: sticky;
+  inset-block-start: var(--nav-h);
+  z-index: var(--z-sticky);
+  padding-block: var(--sp-3);
+  background: rgba(250, 247, 242, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-block-end: 1px solid var(--c-line);
+  margin-block-end: var(--sp-5);
+}
+
+.shop-toolbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.shop-count {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--c-ink-50);
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+
+.shop-count--unused { font-size: var(--fs-caption); color: var(--c-ink-50); white-space: nowrap; }
+
+.search-box {
+  position: relative;
+  flex: 1;
+  max-inline-size: 24rem;
+}
+
+.search-box input {
+  inline-size: 100%;
+  min-block-size: 46px;
+  padding-inline: 2.75rem var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  font-size: var(--fs-sm);
+  box-shadow: var(--sh-xs);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: var(--c-gold);
+  box-shadow: var(--ring);
+}
+
+.search-box input::placeholder { color: var(--c-ink-50); }
+
+.search-box svg {
+  position: absolute;
+  inset-inline-start: var(--sp-4);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--c-ink-50);
+  pointer-events: none;
+}
+
+/* سایدبار دسکتاپ + Bottom Sheet موبایل */
+.shop-layout { display: block; }
+
+@media (min-width: 960px) {
+  .shop-layout {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  .shop-filters {
+    position: sticky;
+    inset-block-start: calc(var(--nav-h) + 4.5rem);
+    display: block !important;
+  }
+
+  .shop-filters-mobile-btn { display: none !important; }
+}
+
+@media (max-width: 959px) {
+  .shop-filters { display: none; }
+}
+
+.shop-filters__box {
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-xs);
+}
+
+.filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--sp-4);
+}
+
+.filters-head h2 { font-size: var(--fs-body); font-weight: 700; }
+
+.filters-reset {
+  font-size: var(--fs-nano);
+  color: var(--c-gold-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sort-select {
+  min-block-size: 40px;
+  padding-inline: var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  font-size: var(--fs-caption);
+  color: var(--c-ink-70);
+  cursor: pointer;
+  max-inline-size: 12rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--sp-16) var(--sp-4);
+  border-radius: var(--r-xl);
+  background: var(--c-ivory);
+  border: 1px dashed var(--c-line);
+}
+
+.empty-state h2 { font-size: var(--fs-h3); margin-block-end: var(--sp-2); }
+.empty-state p { color: var(--c-ink-70); font-size: var(--fs-sm); margin-block-end: var(--sp-5); }
+
+/* ==================== صفحه محصول (PDP) ==================== */
+.pdp {
+  display: grid;
+  gap: var(--sp-6);
+  padding-block: clamp(1rem, 3vw, 2rem) clamp(2.5rem, 6vw, 4rem);
+}
+
+@media (min-width: 960px) {
+  .pdp {
+    grid-template-columns: 1.06fr 1fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+    padding-block: clamp(1.5rem, 3.5vw, 2.5rem) clamp(3rem, 6vw, 5rem);
+  }
+}
+
+/* صحنه‌ی ویوور سه‌بعدی */
+.pdp-viewer {
+  --rot-y: 0deg;
+  --zoom: 1;
+  --rot-x: 0deg;
+  position: relative;
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  background: var(--g-silk);
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-lg);
+  isolation: isolate;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  aspect-ratio: 1 / 1.04;
+}
+
+.pdp-viewer:active { cursor: grabbing; }
+
+@media (min-width: 960px) {
+  .pdp-viewer {
+    position: sticky;
+    inset-block-start: calc(var(--nav-h) + 1rem);
+    aspect-ratio: 1 / 1.02;
+  }
+}
+
+.pdp-viewer__stage {
+  position: absolute;
+  inset: 0;
+  perspective: var(--persp-near);
+  transform-style: preserve-3d;
+  display: grid;
+  place-items: center;
+}
+
+.pdp-viewer__img {
+  inline-size: 84%;
+  block-size: 84%;
+  object-fit: contain;
+  border-radius: var(--r-xl);
+  transform:
+    rotateY(var(--rot-y))
+    rotateX(var(--rot-x))
+    scale(var(--zoom));
+  transition: transform 80ms linear;
+  will-change: transform;
+  filter: drop-shadow(0 30px 34px rgba(120, 92, 36, 0.28));
+  -webkit-user-drag: none;
+}
+
+/* سایه‌ی زیر قطعه — با چرخش جابه‌جا می‌شود */
+.pdp-viewer__shadow {
+  position: absolute;
+  inset-inline: 22%;
+  inset-block-end: 8%;
+  block-size: 5%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(120, 92, 36, 0.34), transparent);
+  filter: blur(6px);
+  transform: translateX(calc(var(--rot-y) * -0.35)) scaleX(calc(1 - var(--rot-y) * 0.0004));
+  transition: transform 80ms linear;
+}
+
+/* راهنمای چرخش */
+.pdp-viewer__hint {
+  position: absolute;
+  inset-block-end: var(--sp-4);
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--r-pill);
+  background: var(--c-glass-strong);
+  border: 1px solid var(--c-glass-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: var(--fs-nano);
+  font-weight: 600;
+  color: var(--c-ink-70);
+  box-shadow: var(--sh-md);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity var(--t-med);
+}
+
+.pdp-viewer__hint svg { inline-size: 14px; height: 14px; color: var(--c-gold-deep); }
+.pdp-viewer.is-touched .pdp-viewer__hint { opacity: 0; }
+
+/* نوار ابزار زوم/چرخش */
+.pdp-viewer__tools-wrap { display: contents; }
+
+.pdp-viewer__tools {
+  position: absolute;
+  inset-block-start: var(--sp-3);
+  inset-inline-end: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  z-index: 4;
+}
+
+.pdp-viewer__tools .btn-icon { inline-size: 42px; block-size: 42px; }
+
+/* کارت مشخصات شیشه‌ای شناور روی ویوور */
+.pdp-spec-card {
+  position: absolute;
+  inset-block-end: var(--sp-4);
+  inset-inline: var(--sp-4);
+  z-index: 3;
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--c-glass-strong);
+  border: 1px solid var(--c-glass-border);
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, var(--sh-lg);
+  transform: translateZ(40px);
+}
+
+@media (max-width: 959px) {
+  .pdp-spec-card {
+    position: relative;
+    inset: auto;
+    margin: var(--sp-3) 0 0;
+    padding: var(--sp-4) var(--sp-4);
+    border-radius: var(--r-lg);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, var(--sh-sm);
+  }
+  .pdp-spec-card__grid { gap: var(--sp-2); }
+  .pdp-spec-card__value { font-size: var(--fs-nano); }
+  .pdp-spec-card__value--weight { font-size: var(--fs-caption); white-space: normal; }
+  .pdp-spec-card__label { font-size: 0.58rem; }
+}
+
+.pdp-spec-card__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+}
+
+.pdp-spec-card__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.pdp-spec-card__label {
+  font-size: 0.62rem;
+  color: var(--c-ink-50);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.pdp-spec-card__value {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdp-spec-card__value--weight {
+  color: var(--c-gold-deep);
+  font-size: var(--fs-sm);
+}
+
+/* اطلاعات محصول */
+.pdp-info { display: flex; flex-direction: column; gap: var(--sp-4); }
+
+.pdp-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-nano);
+  color: var(--c-ink-50);
+  flex-wrap: wrap;
+}
+
+.pdp-breadcrumb a { display: inline-flex; align-items: center; min-block-size: 32px; }
+.pdp-breadcrumb a:hover { color: var(--c-gold-deep); }
+.pdp-breadcrumb svg { inline-size: 12px; height: 12px; opacity: 0.6; }
+
+.pdp-title {
+  font-size: var(--fs-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.pdp-weight-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  align-self: flex-start;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-lg);
+  background:
+    linear-gradient(140deg, rgba(255, 253, 248, 0.9), rgba(244, 236, 220, 0.6));
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-sm), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.pdp-weight-hero svg { inline-size: 24px; height: 24px; color: var(--c-gold-deep); flex-shrink: 0; }
+
+.pdp-weight-hero__text { display: flex; flex-direction: column; gap: 1px; }
+
+.pdp-weight-hero__label { font-size: var(--fs-nano); color: var(--c-ink-50); }
+
+.pdp-weight-hero__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 3.4vw, 1.45rem);
+  font-weight: 750;
+  color: var(--c-ink);
+  line-height: 1.3;
+}
+
+.pdp-desc { font-size: var(--fs-sm); color: var(--c-ink-70); line-height: var(--lh-body); }
+
+.pdp-specs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--c-line);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.pdp-specs div {
+  background: var(--c-ivory);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdp-specs dt { font-size: var(--fs-nano); color: var(--c-ink-50); }
+.pdp-specs dd { font-size: var(--fs-caption); font-weight: 600; }
+
+/* رنگ/عیار به‌صورت سوئیچ لوکس */
+.pdp-swatches { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+.pdp-swatches__label { font-size: var(--fs-caption); font-weight: 600; color: var(--c-ink-70); }
+
+.pdp-swatches__row { display: flex; gap: var(--sp-2); }
+
+.swatch {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--c-ivory);
+  box-shadow: 0 0 0 1px var(--c-line), var(--sh-xs);
+  transition: box-shadow var(--t-fast), transform var(--t-fast);
+}
+
+.swatch.is-active { box-shadow: 0 0 0 2px var(--c-gold-deep), var(--sh-sm); transform: scale(1.06); }
+
+/* خرید / استعلام */
+.pdp-buy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-2);
+}
+
+.pdp-buy__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.pdp-buy__row .stepper { flex-shrink: 0; }
+.pdp-buy__row .btn { flex: 1; min-inline-size: 12rem; }
+
+.pdp-wa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-block-size: 46px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--c-gold-deep);
+  border-radius: var(--r-pill);
+  border: 1px dashed var(--c-line-gold);
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+
+@media (hover: hover) { .pdp-wa:hover { background: rgba(201, 168, 106, 0.08); border-color: var(--c-gold); } }
+
+.pdp-wa svg { inline-size: 18px; height: 18px; }
+
+/* نوار چسبان موبایل */
+.pdp-sticky {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: calc(var(--z-nav) - 2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
+  background: rgba(255, 253, 248, 0.94);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  border-block-start: 1px solid var(--c-line);
+  box-shadow: 0 -14px 34px -22px rgba(28, 27, 24, 0.35);
+  transform: translateY(110%);
+  transition: transform var(--t-med) var(--ease-out);
+}
+
+.pdp-sticky.is-visible { transform: translateY(0); }
+
+.pdp-sticky__weight {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+}
+
+.pdp-sticky__weight span:first-child {
+  font-size: 0.6rem;
+  color: var(--c-ink-50);
+}
+
+.pdp-sticky__weight strong {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdp-sticky .btn { flex: 1; }
+
+@media (min-width: 960px) { .pdp-sticky { display: none; } }
+
+/* گالری چند عکس */
+.pdp-thumbs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block-end: 2px;
+}
+
+.pdp-thumbs::-webkit-scrollbar { display: none; }
+
+.pdp-thumbs button {
+  flex-shrink: 0;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px var(--c-line);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.pdp-thumbs button img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.pdp-thumbs button.is-active { border-color: var(--c-gold); box-shadow: var(--sh-sm); }
+
+/* محصولات مرتبط */
+.related { padding-block: clamp(2.5rem, 6vw, 4rem) 0; }
+
+/* ==================== کالکشن ==================== */
+.collection-hero {
+  position: relative;
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  isolation: isolate;
+  min-block-size: 16rem;
+  display: grid;
+  align-items: end;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  margin-block: clamp(1rem, 3vw, 1.5rem) clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-lg);
+  background:
+    radial-gradient(60% 50% at 78% 12%, rgba(255, 250, 236, 0.55), transparent 62%),
+    linear-gradient(152deg, #E8D3A4 0%, #D3B074 38%, #B08F4F 74%, #8A6A2E 100%);
+}
+
+.collection-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, rgba(23, 20, 12, 0.55), rgba(23, 20, 12, 0.08) 58%, transparent 82%),
+    repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 18px);
+  mix-blend-mode: normal;
+}
+
+.collection-hero__icon {
+  position: absolute;
+  inset-block-start: clamp(1rem, 4vw, 2rem);
+  inset-inline-end: clamp(1rem, 4vw, 2rem);
+  inline-size: clamp(2.5rem, 8vw, 4rem);
+  opacity: 0.55;
+  color: #FFFDF8;
+  filter: drop-shadow(0 6px 14px rgba(60, 44, 12, 0.3));
+}
+
+.collection-hero__icon svg { inline-size: 100%; block-size: auto; }
+
+.collection-hero__body { display: flex; flex-direction: column; gap: var(--sp-2); max-inline-size: 34rem; }
+
+.collection-hero__body h1 {
+  font-size: var(--fs-display);
+  color: #FFFDF8;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 14px rgba(23, 20, 12, 0.55), 0 1px 2px rgba(23, 20, 12, 0.4);
+}
+
+.collection-hero__body p { color: rgba(255, 253, 248, 0.94); font-size: var(--fs-sm); text-shadow: 0 1px 6px rgba(23, 20, 12, 0.35); }
+
+.collection-hero__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-block-start: var(--sp-2);
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid rgba(255, 253, 248, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: var(--fs-nano);
+  font-weight: 700;
+  color: var(--c-ink);
+  white-space: nowrap;
+  box-shadow: var(--sh-sm);
+}
+
+.collection-hero__count svg { inline-size: 12px; block-size: 12px; color: var(--c-gold-deep); }
+
+/* ==================== صفحات ثابت ==================== */
+.page-head {
+  padding-block: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-3);
+}
+
+.page-head h1 { font-size: var(--fs-display); }
+.page-head p { color: var(--c-ink-70); max-inline-size: 34rem; font-size: var(--fs-sm); }
+
+.prose {
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  font-size: var(--fs-sm);
+  color: var(--c-ink-70);
+  line-height: var(--lh-body);
+}
+
+.prose h2 {
+  font-size: var(--fs-h3);
+  color: var(--c-ink);
+  margin-block-start: var(--sp-4);
+}
+
+.prose strong { color: var(--c-ink); font-weight: 700; }
+
+/* FAQ */
+.faq-list { max-inline-size: 42rem; margin-inline: auto; display: flex; flex-direction: column; gap: var(--sp-3); }
+
+.faq-item {
+  border-radius: var(--r-lg);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-xs);
+  overflow: hidden;
+}
+
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-block-size: 56px;
+  padding: var(--sp-4) var(--sp-5);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker { display: none; }
+
+.faq-item summary svg {
+  inline-size: 18px;
+  height: 18px;
+  color: var(--c-gold-deep);
+  transition: transform var(--t-med) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.faq-item[open] summary svg { transform: rotate(45deg); }
+
+.faq-item__body {
+  padding: 0 var(--sp-5) var(--sp-5);
+  font-size: var(--fs-caption);
+  color: var(--c-ink-70);
+  line-height: var(--lh-body);
+}
+
+/* تماس */
+.contact-grid {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) { .contact-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.contact-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-xs);
+  transition: box-shadow var(--t-med), transform var(--t-med), border-color var(--t-med);
+}
+
+@media (hover: hover) {
+  .contact-tile:hover { box-shadow: var(--sh-md); transform: translateY(-2px); border-color: var(--c-line-gold); }
+}
+
+.contact-tile__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--r-md);
+  background: linear-gradient(150deg, rgba(201, 168, 106, 0.2), rgba(201, 168, 106, 0.06));
+  border: 1px solid var(--c-line-gold);
+  color: var(--c-gold-deep);
+}
+
+.contact-tile__icon svg { inline-size: 24px; height: 24px; }
+
+.contact-tile h2 { font-size: var(--fs-body); font-weight: 700; }
+.contact-tile p { font-size: var(--fs-caption); color: var(--c-ink-70); }
+
+/* سفارش اختصاصی — مراحل */
+.steps-flow {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+  counter-reset: step;
+}
+
+@media (min-width: 720px) { .steps-flow { grid-template-columns: repeat(3, 1fr); } }
+
+.step-card {
+  position: relative;
+  padding: var(--sp-6) var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-xs);
+  counter-increment: step;
+}
+
+.step-card::before {
+  content: attr(data-step-num);
+  position: absolute;
+  inset-block-start: calc(var(--sp-4) * -1);
+  inset-inline-start: var(--sp-5);
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--g-gold-btn);
+  color: #fffdf8;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: var(--sh-gold-soft);
+}
+
+.step-card h3 { font-size: var(--fs-body); font-weight: 700; margin-block-end: var(--sp-2); }
+.step-card p { font-size: var(--fs-caption); color: var(--c-ink-70); }
+
+/* فرم */
+.form-grid { display: grid; gap: var(--sp-4); max-inline-size: 34rem; margin-inline: auto; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+.field label { font-size: var(--fs-caption); font-weight: 600; color: var(--c-ink-70); }
+
+.field input,
+.field textarea,
+.field select {
+  min-block-size: 48px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line);
+  font-size: var(--fs-sm);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  inline-size: 100%;
+}
+
+.field textarea { min-block-size: 7rem; resize: vertical; line-height: var(--lh-body); }
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--c-gold);
+  box-shadow: var(--ring);
+}
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+
+.hint { font-size: var(--fs-nano); color: var(--c-ink-50); }
+
+/* ==================== ۴۰۴ / خطا ==================== */
+.error-page {
+  min-block-size: 62svh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding-block: var(--sp-16);
+}
+
+.error-page__code {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 20vw, 9rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: var(--g-gold-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  background-color: var(--c-gold-deep);
+}
+
+.error-page h1 { margin-block: var(--sp-3) var(--sp-3); }
+
+.error-page p {
+  color: var(--c-ink-70);
+  max-inline-size: 26rem;
+  margin-inline: auto;
+  margin-block-end: var(--sp-6);
+  font-size: var(--fs-sm);
+}
+
+/* ==================== وضعیت (مهندسی) ==================== */
+.status-page { padding-block: clamp(2rem, 6vw, 4rem); }
 
 .status-grid {
   display: grid;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-block: var(--sp-6);
 }
 
-@media (min-width: 720px) {
-  .status-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+@media (min-width: 720px) { .status-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .stat-card {
   padding: var(--sp-5);
   border-radius: var(--r-lg);
   background: var(--c-ivory);
   border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--sh-xs);
 }
 
 .stat-card__value {
@@ -590,26 +1637,11 @@
   line-height: 1.2;
 }
 
-.stat-card__label {
-  font-size: var(--fs-caption);
-  color: var(--c-ink-50);
-  margin-block-start: var(--sp-1);
-}
+.stat-card__label { font-size: var(--fs-caption); color: var(--c-ink-50); margin-block-start: var(--sp-1); }
 
-.checklist {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  margin-block: var(--sp-5);
-}
+.checklist { display: flex; flex-direction: column; gap: var(--sp-2); margin-block: var(--sp-5); }
 
-.checklist li {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  font-size: var(--fs-sm);
-  color: var(--c-ink-70);
-}
+.checklist li { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); color: var(--c-ink-70); }
 
 .check-ok, .check-bad {
   display: inline-grid;
@@ -620,23 +1652,10 @@
   flex-shrink: 0;
 }
 
-.check-ok {
-  background: rgba(64, 128, 80, 0.12);
-  color: #2f7a42;
-}
+.check-ok { background: rgba(64, 128, 80, 0.12); color: #2f7a42; }
+.check-bad { background: rgba(180, 60, 50, 0.12); color: #a4372c; }
 
-.check-bad {
-  background: rgba(180, 60, 50, 0.12);
-  color: #a4372c;
-}
-
-.proof-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  align-items: center;
-  margin-block: var(--sp-4);
-}
+.proof-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-block: var(--sp-4); }
 
 .proof-chip {
   display: inline-flex;
@@ -646,7 +1665,7 @@
   border-radius: var(--r-md);
   background: var(--c-ivory);
   border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--sh-xs);
   min-inline-size: 9rem;
 }
 
@@ -658,121 +1677,125 @@
   text-align: left;
 }
 
-.proof-chip span {
-  font-size: var(--fs-micro);
-  color: var(--c-ink-50);
-}
+.proof-chip span { font-size: var(--fs-micro); color: var(--c-ink-50); }
 
-/* ---------------- صفحه خطا ---------------- */
-.error-page {
-  min-block-size: 60svh;
+/* ==================== صفحات «به‌زودی» ==================== */
+.coming-soon {
+  min-block-size: 58svh;
   display: grid;
   place-items: center;
   text-align: center;
-  padding-block: var(--sp-16);
+  padding-block: var(--sp-12);
 }
 
-.error-page__code {
-  font-family: var(--font-display);
-  font-size: clamp(4rem, 18vw, 8rem);
-  font-weight: 800;
-  line-height: 1;
-  background: linear-gradient(180deg, #d5b87c, #a8874a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.coming-soon__inner { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); }
+
+.coming-soon__icon {
+  inline-size: 5rem;
+  height: 5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c-ivory);
+  border: 1px solid var(--c-line-gold);
+  box-shadow: var(--sh-md);
+  color: var(--c-gold-deep);
 }
 
-.error-page h1 {
-  margin-block: var(--sp-2) var(--sp-3);
+.coming-soon__icon svg { inline-size: 34px; height: 34px; }
+
+.coming-soon h1 { font-size: var(--fs-h1); }
+.coming-soon p { color: var(--c-ink-70); max-inline-size: 26rem; font-size: var(--fs-sm); }
+
+/* ==================== تنظیمات موبایل کوچک ==================== */
+@media (max-width: 380px) {
+  .hero__float { font-size: 0.6rem; padding: 5px 9px; }
+  .hero__float--weight { inset-inline-start: -2%; }
+  .hero__float--tag { inset-inline-end: -2%; }
+  .hero__shelf a { inline-size: 3rem; block-size: 3rem; }
+  .product-grid { gap: var(--sp-3) var(--sp-2); }
+  .pdp-spec-card__grid { gap: var(--sp-2); }
+  .pdp-buy__row .btn { min-inline-size: 0; }
+  .section-head { flex-wrap: wrap; }
 }
 
-.error-page p {
-  color: var(--c-ink-70);
-  max-inline-size: 26rem;
-  margin-inline: auto;
-  margin-block-end: var(--sp-6);
+/* ==================== پس‌زمینه تزئینی صفحه ==================== */
+.page-glow {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
 }
 
-/* ---------------- اسکلت (skeleton) برای بارگذاری تنبل ---------------- */
-@keyframes shimmer {
-  0% { background-position: 130% 0; }
-  100% { background-position: -130% 0; }
+.page-glow::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -10%;
+  inset-inline-end: -12%;
+  inline-size: min(34rem, 88vw);
+  block-size: min(34rem, 88vw);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(201, 168, 106, 0.1), transparent);
+  z-index: -1;
+  pointer-events: none;
 }
 
-.skeleton {
-  background:
-    linear-gradient(100deg, transparent 20%, rgba(255, 253, 248, 0.7) 50%, transparent 80%),
-    var(--c-cream-deep);
-  background-size: 220% 100%;
-  animation: shimmer 1.6s linear infinite;
-  border-radius: var(--r-lg);
-}
-
-/* ---------------- تنظیمات دقیق موبایل کوچک (۳۶۰px مبنا) ---------------- */
-@media (max-width: 420px) {
-  .hero { padding-block-start: 1.75rem; }
-
-  .hero__stage {
-    aspect-ratio: 4 / 3.9;
-    max-inline-size: 100%;
+/* ==================== اسکلت بارگذاری صفحه ==================== */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
   }
 
-  .hero__layer--tag,
-  .hero__layer--tag2 {
-    font-size: 0.68rem;
-    padding: 6px 10px;
-  }
-
-  .hero__layer--tag {
-    inset-inline-start: 0;
-    inset-block-end: 0;
-  }
-
-  .hero__layer--tag2 {
-    inset-inline-end: 0;
-  }
-
-  .hero__title { letter-spacing: -0.01em; }
-
-  .hero__actions { inline-size: 100%; }
-
-  .hero__actions .btn { flex: 1 1 auto; }
-
-  .cta-band { padding: 1.5rem 1.25rem; }
-
-  .status-grid { gap: var(--sp-3); }
-
-  .proof-chip { min-inline-size: 0; flex: 1 1 8rem; }
-
-  .section-head { flex-wrap: wrap; align-items: center; }
-}
-
-/* ---------------- فوکوس درخشان روی کارت‌های Tilt ---------------- */
-.product-card__media:focus-visible {
-  outline: 2px solid var(--c-gold-deep);
-  outline-offset: 4px;
-}
-
-.product-card__body:focus-visible {
-  outline: 2px solid var(--c-gold-deep);
-  outline-offset: 4px;
-  border-radius: var(--r-sm);
-}
-
-/* ---------------- ترانسفورم کارت محصول در دسکتاپ ---------------- */
-@media (hover: hover) and (pointer: fine) {
-  .product-card:hover {
-    --lift: -6px;
-  }
-
-  .product-card:hover .product-card__media {
-    transform: translateZ(16px) scale(1.01);
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
   }
 }
 
-/* ---------------- ناوبری موبایل: برای صفحه‌های کوتاه هم روی محتوا نماند ---------------- */
-@media (max-width: 899px) {
-  body { padding-block-end: calc(5.5rem + var(--safe-bottom)); }
-  .site-footer { padding-block-end: var(--sp-6); }
+/* بدون JS یا حرکت کاهش‌یافته: همه چیز دیده شود */
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
 }
+
+/* چیپ وزن روی ویوور (مثل کانسپت) */
+.pdp-viewer__chip {
+  position: absolute;
+  inset-block-start: var(--sp-4);
+  inset-inline-start: var(--sp-4);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: var(--r-pill);
+  background: var(--c-glass-strong);
+  border: 1px solid var(--c-glass-border);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  box-shadow: var(--sh-md);
+  font-size: var(--fs-nano);
+  font-weight: 700;
+  color: var(--c-gold-deep);
+  white-space: nowrap;
+}
+
+.pdp-viewer__chip svg { inline-size: 13px; block-size: 13px; }
+
+/* ویوور: ابزارها پایین-چپ تا با چیپ وزن و کارت تلاقی نکنند */
+.pdp-viewer__tools {
+  inset-block-start: auto;
+  inset-block-end: var(--sp-4);
+  inset-inline-start: var(--sp-4);
+}
+
+/* سرتیترهای بخش (موبایل: روی هم) */
+@media (max-width: 640px) {
+  .section-head--stack-mobile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+  }
+}
+
+.filter-options--wrap { flex-wrap: wrap; }

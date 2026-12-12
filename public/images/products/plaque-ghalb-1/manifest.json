@@ -1,0 +1,32 @@
+{
+  "slug": "plaque-ghalb-1",
+  "generatedAt": "2026-12-12T00:31:56.637Z",
+  "images": [
+    {
+      "order": 1,
+      "source": "images-source/plaque-ghalb-1/01.png",
+      "sourceBytes": 3016637,
+      "alt_fa": "پلاک قلب با حاشیه گل‌برجسته و خطاطی فارسی",
+      "sizes": [
+        {
+          "width": 400,
+          "path": "/images/products/plaque-ghalb-1/01-400.webp",
+          "bytes": 15076,
+          "quality": 82
+        },
+        {
+          "width": 800,
+          "path": "/images/products/plaque-ghalb-1/01-800.webp",
+          "bytes": 70494,
+          "quality": 82
+        },
+        {
+          "width": 1200,
+          "path": "/images/products/plaque-ghalb-1/01-1200.webp",
+          "bytes": 145608,
+          "quality": 82
+        }
+      ]
+    }
+  ]
+}

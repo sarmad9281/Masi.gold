@@ -1,0 +1,32 @@
+{
+  "slug": "plaque-khat",
+  "generatedAt": "2026-12-12T00:31:57.476Z",
+  "images": [
+    {
+      "order": 1,
+      "source": "images-source/plaque-khat/01.png",
+      "sourceBytes": 3812763,
+      "alt_fa": "پلاک مستطیل با خطاطی نستعلیق برجسته",
+      "sizes": [
+        {
+          "width": 400,
+          "path": "/images/products/plaque-khat/01-400.webp",
+          "bytes": 16506,
+          "quality": 82
+        },
+        {
+          "width": 800,
+          "path": "/images/products/plaque-khat/01-800.webp",
+          "bytes": 121276,
+          "quality": 82
+        },
+        {
+          "width": 1200,
+          "path": "/images/products/plaque-khat/01-1200.webp",
+          "bytes": 201664,
+          "quality": 76
+        }
+      ]
+    }
+  ]
+}

@@ -26,9 +26,17 @@ const ICON_PATHS = {
   truck: `<svg ${attrs}><path d="M2.8 6.5h11v10h-11Z"/><path d="M13.8 10h3.6l3.3 3.3v3.2h-6.9Z"/><circle cx="6.8" cy="18.2" r="1.7"/><circle cx="17.2" cy="18.2" r="1.7"/></svg>`,
   instagram: `<svg ${attrs}><rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.6"/><circle cx="12" cy="12" r="3.8"/><circle cx="17" cy="7" r="0.6" fill="currentColor"/></svg>`,
   info: `<svg ${attrs}><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>`,
+  rotate: `<svg ${attrs}><path d="M4.8 9.2a7.5 7.5 0 0 1 12.9-2.3"/><path d="M17.7 3.4v3.6h-3.6"/><path d="M19.2 14.8a7.5 7.5 0 0 1-12.9 2.3"/><path d="M6.3 20.6v-3.6h3.6"/></svg>`,
+  zoomIn: `<svg ${attrs}><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.6-3.6M11 8.4v5.2M8.4 11h5.2"/></svg>`,
+  zoomOut: `<svg ${attrs}><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.6-3.6M8.4 11h5.2"/></svg>`,
+  drag: `<svg ${attrs}><path d="M9 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V5.8a1.5 1.5 0 0 1 3 0v6"/><path d="M15 11.4V8.8a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-3.8-1.8l-3-3.7a1.5 1.5 0 0 1 2.3-1.9L9 15.3V7.5a1.5 1.5 0 0 1 3 0"/></svg>`,
+  sparkles: `<svg ${attrs}><path d="M11 3.8c.5 3.3 1.7 5 5 5.5-3.3.5-4.5 2.2-5 5.5-.5-3.3-1.7-5-5-5.5 3.3-.5 4.5-2.2 5-5.5Z"/><path d="M17.8 13.6c.3 1.7.9 2.4 2.6 2.7-1.7.3-2.3 1-2.6 2.7-.3-1.7-.9-2.4-2.6-2.7 1.7-.3 2.3-1 2.6-2.7Z"/></svg>`,
+  filter: `<svg ${attrs}><path d="M4 7h16M7 12h10M10 17h4"/></svg>`,
   arrowStart: `<svg ${attrs}><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>`,
   arrowEnd: `<svg ${attrs}><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`,
+  copy: `<svg ${attrs}><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M15 5.6A2.6 2.6 0 0 0 12.4 3H6.6A2.6 2.6 0 0 0 4 5.6v5.8A2.6 2.6 0 0 0 6.6 14"/></svg>`,
   db: `<svg ${attrs}><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>`,
+  medal: `<svg ${attrs}><circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 4h7M9.6 4l1.4 5M14.4 4 13 9"/><path d="m12 12.3.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2L9.1 14.4l2-.3Z"/></svg>`,
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

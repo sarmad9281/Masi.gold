@@ -1,0 +1,32 @@
+{
+  "slug": "bracelet-masi",
+  "generatedAt": "2026-12-12T00:31:56.067Z",
+  "images": [
+    {
+      "order": 1,
+      "source": "images-source/bracelet-masi/01.png",
+      "sourceBytes": 2856057,
+      "alt_fa": "دستبند بافت‌دار طلا",
+      "sizes": [
+        {
+          "width": 400,
+          "path": "/images/products/bracelet-masi/01-400.webp",
+          "bytes": 11470,
+          "quality": 82
+        },
+        {
+          "width": 800,
+          "path": "/images/products/bracelet-masi/01-800.webp",
+          "bytes": 42108,
+          "quality": 82
+        },
+        {
+          "width": 1200,
+          "path": "/images/products/bracelet-masi/01-1200.webp",
+          "bytes": 81346,
+          "quality": 82
+        }
+      ]
+    }
+  ]
+}
