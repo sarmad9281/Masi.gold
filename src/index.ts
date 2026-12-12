@@ -86,8 +86,16 @@ app.get("/media/:id", async (c) => {
   const cacheKey = c.req.raw;
 
   // ۱) کش لبه
+  // نکته: پاسخ کش‌شده هدرهای **immutable** دارد و middleware امنیتی بالادست
+  // نمی‌تواند هدرش را ست کند (TypeError: Can't modify immutable headers).
+  // پس روی hit یک Response تازه با همان بدنه و هدرها می‌سازیم.
   const hit = await cache.match(cacheKey);
-  if (hit) return hit;
+  if (hit) {
+    return new Response(hit.body, {
+      status: hit.status,
+      headers: new Headers(hit.headers),
+    });
+  }
 
   // ۲) خواندن از D1
   const media = await loadMedia(c.env, id).catch(() => null);

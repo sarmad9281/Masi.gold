@@ -11,7 +11,7 @@
 | ذخیره‌سازی | فقط مسیر در ریپو | **BLOB در D1، قطعه‌بندی‌شده** |
 | سرو | Workers Static Assets | **`GET /media/:id` + کش لبه** |
 | ابعاد برای `<img>` | ثابت ۸۰۰×۸۴۸ | **از هدر واقعی فایل** |
-| تست‌ها | ۱۵۷ unit + ۳۵ e2e | **۱۸۷ unit + ۴۰ e2e** |
+| تست‌ها | ۱۵۷ unit + ۳۵ e2e | **۱۸۷ unit + ۴۱ e2e** |
 
 ## ۱. مایگریشن `0008_gallery_media.sql`
 
@@ -60,6 +60,25 @@ ALTER TABLE product_images ADD COLUMN height INTEGER;
   `waitUntil(caches.default.put(...))` با `response.clone()`
 - ناسازگاری `byte_size` با مجموع قطعه‌ها → ۴۰۴ (پاسخ خراب فرستاده نمی‌شود)
 - پشت `siteLockGuard` مثل بقیه‌ی صفحات عمومی (رفتار سازگار)
+
+### باگ واقعی که در QA پیدا شد
+پاسخ برگشتی از `caches.default.match` هدرهای **immutable** دارد. middleware
+امنیتی سراسری (`X-Content-Type-Options` و…) نمی‌توانست روی آن هدر ست کند و
+`TypeError: Can't modify immutable headers` می‌داد → **درخواست دوم به بعد ۵۰۰**.
+
+این باگ در تست اولیه دیده نشد چون تست به `/shop` نگاه می‌کرد (که رسانه ندارد)
+و بی‌صدا skip می‌شد. اصلاح:
+
+```ts
+const hit = await cache.match(cacheKey);
+if (hit) {
+  // Response تازه با همان بدنه/هدرها — قابل تغییر برای middleware
+  return new Response(hit.body, { status: hit.status, headers: new Headers(hit.headers) });
+}
+```
+
+تست رگرسیون اضافه شد و **اعتبارش اثبات شد**: با برگرداندن باگ، دو تست قرمز
+شدند (۴۰۳ → ۵۰۰ روی hit) و با بازگرداندن اصلاح سبز شدند.
 
 ## ۴. اثبات «بایت‌به‌بایت»
 
@@ -118,9 +137,9 @@ PNG دانلودی با بررسی CRC همه‌ی chunk‌ها معتبر اس�
 | `tests/media.test.ts` | ۲۱ | magic bytes، ابعاد هر ۴ فرمت، قطعه‌بندی ۳-قطعه‌ای بایت‌به‌بایت، مرز ۰/۲۵۵، UUID، گارد قیمت |
 | `tests/schema.test.ts` | ۲۶ (+۵) | جدول‌ها، ستون‌ها، `ALTER TABLE`، سقف‌ها، بدون قیمت |
 | `tests/admin-validation.test.ts` | ۴۵ (+۳) | پذیرش `/media/<uuid>`، رد شناسه‌ی نامعتبر، بدون نرمال‌سازی به `/images` |
-| `tests/e2e.test.ts` | ۴۰ (+۵) | ۴۰۴ شناسه‌های بد، هدرهای immutable، برابری طول بدنه، magic bytes، نبود `capture` |
+| `tests/e2e.test.ts` | ۴۱ (+۶) | ۴۰۴ شناسه‌های بد، هدرهای immutable، برابری طول بدنه، magic bytes، نبود `capture` |
 
-جمع: **۱۸۷ unit** (۱۰ فایل) + **۴۰ e2e** — همه سبز. `typecheck` پاک،
+جمع: **۱۸۷ unit** (۱۰ فایل) + **۴۱ e2e** — همه سبز. `typecheck` پاک،
 `check:no-price` سبز.
 
 ## ۸. مستندات به‌روزشده

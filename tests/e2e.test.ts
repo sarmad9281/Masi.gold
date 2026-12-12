@@ -437,10 +437,13 @@ describe("Worker + D1 — e2e", () => {
     const probe = await fetch(`${BASE}/media/00000000-0000-0000-0000-000000000000`);
     expect(probe.status).toBe(404);
 
-    // مسیر رسانه از صفحه‌ی محصول خوانده می‌شود — اگر تصویر آپلودی دارد
-    const { text } = await get("/shop");
+    // مسیر رسانه از صفحه‌ی محصول خوانده می‌شود (آپلود گالری روی PDP دیده می‌شود)
+    const { text } = await get("/products/plaque-ghalb-1");
     const m = /\/media\/([0-9a-f-]{36})/.exec(text);
-    if (!m) return; // هیچ آپلودی در این پایگاه نیست → تست بی‌معناست
+    if (!m) {
+      console.warn("⚠ هیچ رسانه‌ی آپلودی روی PDP نیست — تست سرو رسانه رد شد.");
+      return;
+    }
 
     const res = await fetch(`${BASE}/media/${m[1]}`);
     expect(res.status).toBe(200);
@@ -482,5 +485,33 @@ describe("Worker + D1 — e2e", () => {
     expect(text).not.toMatch(/\bprice\b/i);
     expect(text).not.toContain("تومان");
     expect(text).not.toContain("ریال");
+  });
+
+  it("media route survives repeated cache hits (immutable-header regression)", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/products/plaque-ghalb-1");
+    const m = /\/media\/([0-9a-f-]{36})/.exec(text);
+    if (!m) {
+      console.warn("⚠ هیچ رسانه‌ی آپلودی روی PDP نیست — تست کش رد شد.");
+      return;
+    }
+
+    // بار دوم و سوم از کش لبه می‌آید — قبلاً اینجا ۵۰۰ می‌داد چون هدرهای
+    // پاسخ کش‌شده immutable است و middleware امنیتی نمی‌توانست ست کند.
+    const bodies: Uint8Array[] = [];
+    for (let i = 0; i < 3; i++) {
+      const res = await fetch(`${BASE}/media/${m[1]}`);
+      expect(res.status, `request #${i + 1}`).toBe(200);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      expect(bytes.length).toBeGreaterThan(0);
+      bodies.push(bytes);
+      // هدر امنیتی باید روی پاسخ کش‌شده هم حاضر باشد
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(res.headers.get("cache-control") ?? "").toContain("immutable");
+    }
+
+    // همه‌ی پاسخ‌ها بایت‌به‌بایت یکسان
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[2]).toEqual(bodies[0]);
   });
 });
