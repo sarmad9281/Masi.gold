@@ -130,9 +130,9 @@ Deploy command: npx wrangler deploy
 
 ## پیش‌نمایش بصری
 
-![موبایل ۳۹۰px](preview-mobile.png)
+![موبایل ۳۹۰px](preview-home-mobile.webp)
 
-![دسکتاپ ۱۴۴۰px](preview-desktop.png)
+![دسکتاپ ۱۴۴۰px](preview-home-desktop.webp)
 
 > این دو تصویر با `npm run preview:images` از توکن‌ها و فونت‌های **واقعی** همین ریپو رندر شده‌اند
 > (sharp + librsvg، چون مرورگر در محیط توسعه‌ی خودکار در دسترس نبود). Preview تعاملی

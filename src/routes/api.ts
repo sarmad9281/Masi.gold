@@ -76,8 +76,9 @@ export function buildApi() {
 
   api.get("/products/:slug", async (c) => {
     const slug = c.req.param("slug");
-    const p = await getPublishedProductBySlug(c.env.DB, slug);
-    if (!p) return c.json({ error: "not_found" }, 404);
+    const found = await getPublishedProductBySlug(c.env.DB, slug);
+    if (!found) return c.json({ error: "not_found" }, 404);
+    const p = found.product;
     return c.json({
       id: p.id,
       slug: p.slug,

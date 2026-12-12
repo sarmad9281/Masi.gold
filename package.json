@@ -19,7 +19,7 @@
     "images": "node scripts/optimize-images.mjs",
     "check:no-price": "node scripts/check-no-price.mjs",
     "verify": "npm run typecheck && npm run test && npm run check:no-price",
-    "preview:images": "node --experimental-strip-types scripts/visual-preview.mjs"
+    "preview:images": "node scripts/screenshot.mjs"
   },
   "dependencies": {
     "hono": "4.13.24"

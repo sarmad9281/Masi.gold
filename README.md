@@ -3,8 +3,8 @@
 ویترین لوکس **پلاک طلا** — Cloudflare Workers + Hono + D1
 بدون قیمت در هیچ صفحه‌ای · سبد استعلام + واتساپ · RTL کامل · Persian-first
 
-> **وضعیت:** فاز ۱ (زیرساخت و پایه) — پیاده‌سازی شد، PR آماده‌ی بررسی PM.
-> گزارش کامل پذیرش: [`docs/phase-1-report.md`](docs/phase-1-report.md)
+> **وضعیت:** فاز ۲ (استورفرانت) — پیاده‌سازی شد، PR آماده‌ی بررسی PM.
+> گزارش‌ها: [`docs/phase-1-report.md`](docs/phase-1-report.md) · [`docs/phase-2-report.md`](docs/phase-2-report.md)
 
 ---
 
@@ -18,7 +18,12 @@ npm run dev              # http://localhost:8787
 
 | صفحه | مسیر |
 |---|---|
-| خانه (پیش‌نمایش پایه) | `/` |
+| خانه (هیرو ۳D + کالکشن + منتخب + داستان برند) | `/` |
+| فروشگاه (فیلتر/جستجو/مرتب‌سازی) | `/shop` |
+| صفحه محصول (ویوور ۳D + مشخصات + مرتبط) | `/products/:slug` |
+| کالکشن | `/collections/:slug` |
+| سبد استعلام | `/cart` |
+| درباره / سؤالات متداول / تماس / سفارش اختصاصی | `/about` · `/faq` · `/contact` · `/custom-order` |
 | وضعیت زیرساخت و اتصال D1 | `/status` |
 | robots / sitemap | `/robots.txt` · `/sitemap.xml` |
 | API سلامت | `/api/health` |

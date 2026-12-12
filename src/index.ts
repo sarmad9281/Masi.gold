@@ -1,25 +1,35 @@
 import { Hono } from "hono";
-import type { Env } from "./lib/types";
+import type { Env, SiteSettings } from "./lib/types";
 import { Page } from "./components/layout";
+import { formatWeightFa } from "./lib/weight";
 import {
+  countPublishedProducts,
   getDbStats,
+  getPublishedProductBySlug,
   getSettings,
   listCategories,
+  listCategoriesWithCounts,
   listFeaturedProducts,
   listPublishedProducts,
+  listRelatedProducts,
   pingDb,
 } from "./db";
-import { FoundationHome } from "./pages/foundation";
+import { HomePage } from "./pages/home";
+import type { ProductQuery } from "./db";
+import { ShopPage, WEIGHT_RANGES, type ShopFilters } from "./pages/shop";
+import { ProductPage, productJsonLd } from "./pages/product";
+import { CollectionPage } from "./pages/collection";
+import { AboutPage, ContactPage, CustomOrderPage, FaqPage } from "./pages/static-pages";
+import { CartPage } from "./pages/cart";
 import { StatusPage } from "./pages/status";
 import { NotFoundPage } from "./pages/not-found";
 import { buildApi } from "./routes/api";
 import { buildSeoRoutes } from "./routes/seo";
-import type { SiteSettings } from "./lib/types";
 
 /**
- * Masi.gold — Worker
+ * Masi.gold — Worker (phase 2: storefront)
  * Cloudflare Workers + Hono · D1 (Masigold-db / binding DB)
- * فاز ۱: زیرساخت، لی‌اوت RTL، سیستم طراحی، مایگریشن‌ها، صفحه وضعیت.
+ * هیچ قیمتی — وزن با weight_soot.
  */
 
 const app = new Hono<{ Bindings: Env }>();
@@ -31,7 +41,6 @@ const FALLBACK_SETTINGS: SiteSettings = {
   instagram: "masi.gold",
 };
 
-/** خواندن تنظیمات با fallback تا خطای D1 کل صفحه را از کار نیندازد */
 async function settingsOrFallback(env: Env): Promise<SiteSettings> {
   try {
     return await getSettings(env.DB);
@@ -40,43 +49,266 @@ async function settingsOrFallback(env: Env): Promise<SiteSettings> {
   }
 }
 
-// ---------- هدرهای امنیتی پایه ----------
+/* ---------- هدرهای امنیتی ---------- */
 app.use("*", async (c, next) => {
   await next();
   c.res.headers.set("X-Content-Type-Options", "nosniff");
   c.res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  // X-Frame-Options عمداً تنظیم نشده — پیش‌نمایش‌ها در iframe نمایش داده می‌شوند.
   c.res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // X-Frame-Options عمداً تنظیم نمی‌شود تا پیش‌نمایش‌ها در iframe نمایش داده شوند.
 });
 
-// ---------- API و سئو ----------
+/* ---------- API و سئو ---------- */
 app.route("/api", buildApi());
 app.route("/", buildSeoRoutes());
 
-// ---------- صفحه اصلی (پیش‌نمایش پایه فاز ۱ + داده واقعی D1) ----------
+/* ==================== خانه ==================== */
 app.get("/", async (c) => {
   const db = c.env.DB;
   const settings = await settingsOrFallback(c.env);
-  const [products, featured, categories] = await Promise.all([
+  const [featured, newest, categories, featuredAll, total] = await Promise.all([
+    listFeaturedProducts(db, 8).catch(() => []),
     listPublishedProducts(db, { limit: 8 }).catch(() => []),
-    listFeaturedProducts(db, 4).catch(() => []),
-    listCategories(db).catch(() => []),
+    listCategoriesWithCounts(db).catch(() => []),
+    listPublishedProducts(db, { limit: 3, featuredOnly: true }).catch(() => []),
+    countPublishedProducts(db).catch(() => 0),
   ]);
+
+  const heroProduct = featuredAll[0] ?? newest[0];
+
   return c.html(
     String(
       Page({
         title: settings.siteName,
         description:
-          "Masi.gold — پلاک‌های طلا با اجرت دست‌ساز و اصالت ایرانی. مشاهده محصولات و استعلام قیمت روز در واتساپ.",
+          "Masi.gold — آتلیه پلاک‌های طلا. پلاک‌های دست‌ساز با خطاطی فارسی، عیار ۱۸ و وزن دقیق گرم و سوت. استعلام قیمت روز در واتساپ.",
         currentPath: "/",
         settings,
-        body: FoundationHome(settings, { products, featured, categories }),
+        body: HomePage({
+          settings,
+          heroProduct,
+          featured,
+          newest,
+          categories,
+          shelf: featured.slice(0, 3),
+          totalProducts: total,
+        }),
       }),
     ),
   );
 });
 
-// ---------- صفحه وضعیت زیرساخت (تست اتصال D1) ----------
+/* ==================== فروشگاه ==================== */
+app.get("/shop", async (c) => {
+  const db = c.env.DB;
+  const settings = await settingsOrFallback(c.env);
+
+  const category = c.req.query("category")?.trim() || undefined;
+  const search = c.req.query("search")?.trim() || undefined;
+  const sortRaw = c.req.query("sort");
+  const sort = sortRaw === "lightest" || sortRaw === "heaviest" || sortRaw === "newest" ? sortRaw : undefined;
+  const weightRaw = c.req.query("weight");
+  const weight = weightRaw === "light" || weightRaw === "mid" || weightRaw === "heavy" ? weightRaw : undefined;
+
+  const filters: ShopFilters = {
+    ...(category ? { category } : {}),
+    ...(search ? { search } : {}),
+    ...(sort ? { sort } : {}),
+    ...(weight ? { weight } : {}),
+  };
+
+  const range = WEIGHT_RANGES[weight ?? "all"];
+  const query: ProductQuery = {
+    limit: 48,
+    ...(category ? { categorySlug: category } : {}),
+    ...(search ? { search } : {}),
+    ...(sort ? { sort } : {}),
+    ...(range.min !== undefined ? { weightMin: range.min } : {}),
+    ...(range.max !== undefined ? { weightMax: range.max } : {}),
+  };
+
+  const [products, total, categories] = await Promise.all([
+    listPublishedProducts(db, query).catch(() => []),
+    countPublishedProducts(db, query).catch(() => 0),
+    listCategories(db).catch(() => []),
+  ]);
+
+  const cat = category ? categories.find((x) => x.slug === category) : undefined;
+  const pageTitle = cat ? `${cat.name_fa} — فروشگاه` : "فروشگاه";
+
+  return c.html(
+    String(
+      Page({
+        title: pageTitle,
+        description: cat
+          ? `${cat.name_fa} — ${cat.description ?? "کالکشن Masi"}. وزن دقیق، عیار ۱۸، استعلام قیمت روز در واتساپ.`
+          : "فروشگاه Masi.gold — همه‌ی پلاک‌ها، گردن‌بندها و دستبندهای طلا با وزن دقیق گرم و سوت.",
+        currentPath: "/shop",
+        settings,
+        body: ShopPage({ settings, products, total, categories, filters }),
+      }),
+    ),
+  );
+});
+
+/* ==================== صفحه محصول ==================== */
+app.get("/products/:slug", async (c) => {
+  const db = c.env.DB;
+  const settings = await settingsOrFallback(c.env);
+  const slug = c.req.param("slug");
+
+  const found = await getPublishedProductBySlug(db, slug).catch(() => null);
+  if (!found) {
+    const page = Page({
+      title: "محصول پیدا نشد",
+      description: "محصول مورد نظر یافت نشد.",
+      currentPath: c.req.path,
+      settings,
+      noIndex: true,
+      body: NotFoundPage(settings),
+    });
+    return c.html(String(page), 404);
+  }
+
+  const related = await listRelatedProducts(db, found.product, 4).catch(() => []);
+
+  return c.html(
+    String(
+      Page({
+        title: `${found.product.title_fa} — ${formatWeightTitle(found.product.weight_soot)}`,
+        description:
+          found.product.description?.slice(0, 150) ??
+          `${found.product.title_fa} — پلاک طلای دست‌ساز Masi با عیار ۱۸ و وزن ${formatWeightTitle(found.product.weight_soot)}.`,
+        currentPath: `/products/${slug}`,
+        settings,
+        jsonLd: productJsonLd(found.product, settings),
+        body: ProductPage({ settings, product: found.product, images: found.images, related }),
+      }),
+    ),
+  );
+});
+
+/** وزن برای عنوان صفحه — همان فرمت استاندارد UI */
+const formatWeightTitle = formatWeightFa;
+
+/* ==================== کالکشن ==================== */
+app.get("/collections/:slug", async (c) => {
+  const db = c.env.DB;
+  const settings = await settingsOrFallback(c.env);
+  const slug = c.req.param("slug");
+
+  const categories = await listCategories(db).catch(() => []);
+  const category = categories.find((x) => x.slug === slug);
+
+  if (!category) {
+    const page = Page({
+      title: "کالکشن پیدا نشد",
+      description: "کالکشن مورد نظر یافت نشد.",
+      currentPath: c.req.path,
+      settings,
+      noIndex: true,
+      body: NotFoundPage(settings),
+    });
+    return c.html(String(page), 404);
+  }
+
+  const products = await listPublishedProducts(db, { categorySlug: slug, limit: 48 }).catch(() => []);
+
+  return c.html(
+    String(
+      Page({
+        title: category.name_fa,
+        description: category.description ?? `${category.name_fa} — کالکشن Masi.gold. وزن دقیق و استعلام قیمت روز در واتساپ.`,
+        currentPath: `/collections/${slug}`,
+        settings,
+        body: CollectionPage({ settings, category, products, allCategories: categories }),
+      }),
+    ),
+  );
+});
+
+/* ==================== صفحات ثابت ==================== */
+app.get("/about", async (c) => {
+  const db = c.env.DB;
+  const settings = await settingsOrFallback(c.env);
+  const heroList = await listPublishedProducts(db, { limit: 1, featuredOnly: true }).catch(() => []);
+  return c.html(
+    String(
+      Page({
+        title: "درباره ما",
+        description: "داستان Masi — آتلیه‌ی پلاک‌های طلا با خطاطی فارسی، ساخت دست و عیار ۱۸.",
+        currentPath: "/about",
+        settings,
+        body: AboutPage({ settings, hero: heroList[0] }),
+      }),
+    ),
+  );
+});
+
+app.get("/faq", async (c) => {
+  const settings = await settingsOrFallback(c.env);
+  return c.html(
+    String(
+      Page({
+        title: "سؤالات متداول",
+        description: "پاسخ پرسش‌های رایج درباره‌ی اصالت، وزن گرم و سوت، ارسال و مرجوعی خرید از Masi.gold.",
+        currentPath: "/faq",
+        settings,
+        body: FaqPage(),
+      }),
+    ),
+  );
+});
+
+app.get("/contact", async (c) => {
+  const settings = await settingsOrFallback(c.env);
+  return c.html(
+    String(
+      Page({
+        title: "تماس با ما",
+        description: "راه‌های تماس با Masi.gold — واتساپ، اینستاگرام و فرم سفارش اختصاصی.",
+        currentPath: "/contact",
+        settings,
+        body: ContactPage({ settings }),
+      }),
+    ),
+  );
+});
+
+app.get("/custom-order", async (c) => {
+  const settings = await settingsOrFallback(c.env);
+  return c.html(
+    String(
+      Page({
+        title: "سفارش اختصاصی",
+        description: "سفارش پلاک طلای اختصاصی از آتلیه Masi — طرح، خطاطی و وزن دلخواه، استعلام در واتساپ.",
+        currentPath: "/custom-order",
+        settings,
+        body: CustomOrderPage({ settings }),
+      }),
+    ),
+  );
+});
+
+/* ==================== سبد استعلام (صفحه) ==================== */
+app.get("/cart", async (c) => {
+  const settings = await settingsOrFallback(c.env);
+  // سبد در localStorage است؛ رندر اولیه سمت سرور انجام می‌شود و JS آن را کامل می‌کند
+  return c.html(
+    String(
+      Page({
+        title: "سبد استعلام",
+        description: "سبد استعلام Masi — لیست محصولات انتخابی با وزن دقیق و پیام آماده‌ی واتساپ.",
+        currentPath: "/cart",
+        settings,
+        noIndex: true,
+        body: CartPage({ settings }),
+      }),
+    ),
+  );
+});
+
+/* ==================== وضعیت زیرساخت ==================== */
 app.get("/status", async (c) => {
   const db = c.env.DB;
   const dbOk = await pingDb(db);
@@ -127,44 +359,7 @@ app.get("/status", async (c) => {
   );
 });
 
-// ---------- مسیرهای آماده برای فازهای بعدی (placeholder، نه ۴۰۴) ----------
-const COMING_SOON: Record<string, { title: string; text: string }> = {
-  "/shop": { title: "فروشگاه", text: "کاتالوگ کامل محصولات با فیلتر وزن و دسته در فاز ۲ فعال می‌شود." },
-  "/cart": { title: "سبد استعلام", text: "سبد استعلام و ساخت پیام واتساپ در فاز ۳ فعال می‌شود." },
-  "/custom-order": { title: "سفارش اختصاصی", text: "فرم سفارش اختصاصی در فاز ۲ فعال می‌شود." },
-  "/about": { title: "درباره ما", text: "داستان برند در فاز ۲ تکمیل می‌شود." },
-  "/faq": { title: "سؤالات متداول", text: "پاسخ پرسش‌های رایج در فاز ۲ تکمیل می‌شود." },
-  "/contact": { title: "تماس با ما", text: "راه‌های ارتباطی کامل در فاز ۲ تکمیل می‌شود." },
-};
-
-for (const [path, meta] of Object.entries(COMING_SOON)) {
-  app.get(path, async (c) => {
-    const settings = await settingsOrFallback(c.env);
-    const waHref = /^\d{8,15}$/.test(settings.whatsappNumber) ? `https://wa.me/${settings.whatsappNumber}` : "/contact";
-    return c.html(
-      String(
-        Page({
-          title: meta.title,
-          description: meta.text,
-          currentPath: path,
-          settings,
-          noIndex: true,
-          body: `<div class="container container-narrow status-page">
-            <span class="eyebrow">در حال آماده‌سازی</span>
-            <h1 style="margin-block:var(--sp-3) var(--sp-3)">${meta.title}</h1>
-            <p class="text-muted" style="max-inline-size:30rem">${meta.text}</p>
-            <div class="hero__actions" style="margin-block-start:var(--sp-6)">
-              <a class="btn btn-primary" href="/">بازگشت به خانه</a>
-              <a class="btn btn-secondary" href="${waHref}">استعلام در واتساپ</a>
-            </div>
-          </div>`,
-        }),
-      ),
-    );
-  });
-}
-
-// ---------- ۴۰۴ اختصاصی ----------
+/* ==================== ۴۰۴ ==================== */
 app.notFound(async (c) => {
   const settings = await settingsOrFallback(c.env);
   const page = Page({
@@ -178,7 +373,7 @@ app.notFound(async (c) => {
   return c.html(String(page), 404);
 });
 
-// ---------- خطای سراسری ----------
+/* ==================== خطای سراسری ==================== */
 app.onError((err, c) => {
   console.error("Unhandled error:", err);
   return c.html(

@@ -12,3 +12,6 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# تصاویر خام محصول (PNG بزرگ) — خروجی بهینه‌شده در public/images کامیت می‌شود
+images-source/*/*.png
