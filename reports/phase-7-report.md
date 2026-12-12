@@ -201,3 +201,158 @@ allowlist هستند و باینری Chrome از دامنه‌ی مسدود می
    هم باشد، تغییر کوچکی در `site-lock.ts` لازم است (خارج از دامنه‌ی این تسک).
 3. جمله در فرم `maxlength=120` دارد و در سرور هم `slice(0, 120)` — طولانی‌تر
    بی‌صدا بریده می‌شود، نه error. رفتار آگاهانه است (فرم HTML جلوی تایپ بیشتر را می‌گیرد).
+
+---
+
+## ۱۳. اصلاحیه‌ی QA — اسکرول صفحه‌ی پشتی هنگام باز بودن برگه
+
+### باگ گزارش‌شده
+
+تیم QA گزارش داد هنگام باز بودن برگه‌ی راه‌های ارتباطی، **صفحه‌ی پشتی هم اسکرول
+می‌شود**. اسکرین‌شات/ویدئوی گزارش: با انگشت روی backdrop بکشید یا با چرخ ماوس
+اسکرول کنید، محتوای پشت برگه‌ی ثابت جابه‌جا می‌شود.
+
+### ریشه‌ی مشکل — یک باگ واقعی و دقیق
+
+در `public/js/credit-sheet.js` کلاس `credit-sheet-open` روی `<body>` اضافه/حذف
+می‌شد، ولی **هیچ قاعده‌ی CSS‌ای برای این کلاس وجود نداشت**. یعنی JS تمام کارِ
+«قفل کن» را انجام می‌داد ولی CSS هیچ استایلی اعمال نمی‌کرد. بررسی:
+
+```
+$ grep -rn "credit-sheet-open" public/css/
+(بدون نتیجه)                      ← قاعده وجود نداشت
+$ grep -rn "credit-sheet-open" public/js/credit-sheet.js
+47:  document.body.classList.add("credit-sheet-open");
+68:  document.body.classList.remove("credit-sheet-open");
+```
+
+این دقیقاً همان دسته باگی است که تستِ ساختاری می‌گیرد: **کلاس در یک فایل
+تعریف می‌شود و در فایل دیگر استایل می‌گیرد** — هیچ تستِ تک‌فایلی به‌تنهایی
+نمی‌تواند تضمین کند این دو به هم وصل‌اند.
+
+### راه‌حل — سه لایه
+
+**لایه ۱ — `overflow: hidden`** (پایه):
+```css
+body.credit-sheet-open { overflow: hidden; }
+```
+روی دسکتاپ کافی است، ولی روی iOS Safari هیچ اثری ندارد.
+
+**لایه ۲ — `position: fixed`** (برای iOS Safari):
+هنگام باز شدن، JS مقدار `window.scrollY` را ذخیره می‌کند و `body.style.top`
+را برابر `-scrollY` می‌گذارد؛ بعد کلاس `credit-sheet-open` اضافه می‌شود که
+`position: fixed` را فعال می‌کند. هنگام بستن، `body.style.top` پاک و با
+`window.scrollTo` موقعیت بازگردانده می‌شود. زیرساخت:
+
+```js
+function lockBodyScroll() {
+  scrollLockY = window.scrollY || window.pageYOffset || 0;
+  // جبران عرض اسکرول‌بار تا چیدمان هنگام باز شدن نپرد
+  var gutter = scrollbarWidth();
+  if (gutter > 0) { /* RTL-aware paddingInlineStart/End */ }
+  document.body.style.top = -scrollLockY + "px";
+  document.body.classList.add("credit-sheet-open");
+}
+```
+
+**لایه ۳ — `overscroll-behavior` / `touch-action`** (زنجیره‌ی اسکرول):
+- `body.credit-sheet-open` → `overscroll-behavior: none`
+- `.credit-sheet` → `overscroll-behavior: contain`
+- `.credit-sheet-backdrop` → `touch-action: none; overscroll-behavior: contain`
+- `.credit-sheet-panel` → `overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y`
+
+### دو باگ ثانویه که در جریان رفعِ باگ پیدا و اصلاح شدند
+
+۱. **`block-size: 100%` روی bodyِ fixed، صفحه را خالی می‌کرد.** نسخه‌ی اول
+   رفع‌کننده `block-size: 100%` داشت تا «اندازه‌ی ویوپورت» را بگیرد. اما با
+   `top: -scrollY` و bodyی هم‌قدِ ویوپورت، اگر کاربر پایین صفحه باشد کل body
+   **بالای viewport** می‌افتد و صفحه سیاه/خالی می‌شود. تست جدید
+   («ارتفاع body را عمداً آزاد می‌گذارد») این رگرسیون را می‌گیرد؛ صحت‌سنجی با
+   بازگرداندن باگ انجام شد → تست قرمز شد → بازگردانی → سبز.
+
+۲. **`html { scroll-behavior: smooth }` بازگردانی اسکرول را انیمیشن‌دار می‌کرد.**
+   `base.css` روی `html` اسکرول نرم دارد؛ `window.scrollTo(0, y)` در چنین
+   صفحه‌ای به‌جای پرش فوری، یک اسکرول خودکارِ قابل‌مشاهده اجرا می‌کند. اصلاح:
+   `window.scrollTo({ top, left: 0, behavior: "instant" })` با fallback.
+
+۳. **کش ۷ روزه می‌توانست رفع باگ را بی‌اثر نشان دهد (مهم‌ترین یافته).**
+   فایل‌های استاتیک با `Cache-Control: public, max-age=604800` سرو می‌شوند:
+
+   ```
+   $ curl -sI .../css/pages.css
+   Cache-Control: public, max-age=604800
+   ```
+
+   کوئری‌استرینگ‌ها `pages.css?v=3` و `credit-sheet.js?v=1` بودند و تغییر
+   نکرده بودند. یعنی مرورگری که CSS قدیمی را کش کرده بود، **تا ۷ روز همان
+   نسخه‌ی بدون قاعده‌ی قفل را می‌گرفت** و باگ از دید QA همچنان باز می‌ماند —
+   در حالی که کد روی سرور درست بود. یک «رفع باگ» که به کاربر نمی‌رسد، رفع باگ
+   نیست. نسخه‌ها به `pages.css?v=4` و `credit-sheet.js?v=2` افزایش یافتند و
+   تست `نسخه‌ی کش صفحات/اسکریپت برگه افزایش یافته است` نگهبان این تله شد
+   (با بازگرداندن `v=3` تست قرمز می‌شود).
+
+### جابه‌جایی برگه از `<footer>` به فرزند مستقیم `<body>`
+
+برگه پیش‌تر داخل `<footer class="site-footer">` رندر می‌شد. حالا که `body`
+می‌تواند `position: fixed` شود، برگه به **فرزند مستقیم `<body>`** منتقل شد
+(بلافاصله قبل از `toast`). مزایا:
+
+- هیچ ancestorِ `position: relative/transform` نمی‌تواند containing-block برگه
+  را بشکند.
+- ترتیب z-index شفاف‌تر است: `.credit-sheet { z-index: var(--z-modal) }` = ۱۲۰
+  در برابر `--z-sticky` = ۴۰ و `--z-nav` = ۶۰.
+- الگوی استاندارد مودال (رندر در سطح body).
+
+ترتیب رندر تأیید شد: ایندکس `id="credit-sheet"` بعد از `</footer>` است.
+
+### جبران عرض اسکرول‌بار (RTL-aware)
+
+با قفل شدن body، اسکرول‌بار ناپدید می‌شود و عرض محتوا چند پیکسل می‌پرد.
+`scrollbarWidth()` = `innerWidth - documentElement.clientWidth` محاسبه و به‌صورت
+inline padding روی سمت مناسب اعمال می‌شود — در RTL `paddingInlineStart` و در
+LTR `paddingInlineEnd` — و در `unlock` پاک می‌شود.
+
+### ایمنی‌های چرخه‌ی حیات
+
+- `pageshow` → اگر کلاس جامانده بود، `unlockBodyScroll()` (بازگشت از bfcache).
+- `pagehide` → قفل رها می‌شود تا صفحه‌ی بعدی قفل‌شده شروع نکند.
+
+### تست‌ها
+
+`tests/credit.test.ts` از ۳۶ به **۵۰** تست رسید (+۱۴ تست قفل اسکرول و کش):
+
+| تست | چه چیزی را تضمین می‌کند |
+|---|---|
+| قاعده‌ی `body.credit-sheet-open` وجود دارد | خودِ باگ QA |
+| نسخه‌ی کش افزایش یافته | رفع باگ واقعاً به مرورگر برسد |
+| کلاس JS و سلکتور CSS یکی هستند | **تست بین‌فایلی** — همان شکافی که باگ از آن رد شد |
+| `overflow: hidden` | لایه ۱ |
+| `position: fixed` + `inline-size: 100%` | لایه ۲ (iOS) |
+| ارتفاع body عمداً آزاد است | رگرسیون «صفحه‌ی خالی» |
+| `overscroll-behavior` زنجیره‌ای | لایه ۳ |
+| backdrop `touch-action` | لمس روی backdrop |
+| panel `overflow-y: auto` + `max-block-size` | پنل بلند اسکرول می‌شود ولی به صفحه نمی‌رسد |
+| بازگردانی با `behavior: "instant"` | رگرسیون اسکرول نرم |
+| `pageshow` / `pagehide` | چرخه‌ی حیات |
+| کلاس فقط داخل توابع قفل add/remove می‌شود | پراکندگی منطق |
+
+**اثبات اینکه تست‌ها واقعاً باگ را می‌گیرند:** قاعده‌ی CSS موقتاً حذف شد →
+۴ تست (از جمله تست بین‌فایلی) قرمز شد → قاعده بازگردانده شد → سبز. برای رگرسیون
+`block-size` هم همین کار تکرار شد → ۱ تست قرمز → بازگردانی → سبز.
+
+### وضعیت نهایی
+
+| مورد | نتیجه |
+|---|---|
+| `npm run verify` | ✅ **۲۴۳ تست واحد** (۱۱ فایل) + گارد بدون‌قیمت |
+| `npm run test:e2e` | ✅ **۴۶/۴۶** |
+| CSS سرو‌شده | ✅ قاعده و لایه‌ها با curl تأیید شد |
+| JS سرو‌شده | ✅ `behavior: "instant"` و توابع قفل تأیید شد |
+| ساختار HTML | ✅ برگه فرزند مستقیم body، ۱ برگه، ۳ لینک |
+
+### محدودیت باقی‌مانده
+
+تأیید **بصری در مرورگر واقعی** ممکن نشد (دلیل در بخش ۹). همه‌ی موارد بالا با
+تست ساختاری + curl روی سرور زنده تأیید شده‌اند، ولی رفتار لمسی iOS Safari
+هنوز به تأیید دستی روی دستگاه واقعی نیاز دارد. این را صریح اعلام می‌کنم تا
+در QA نهایی لحاظ شود.

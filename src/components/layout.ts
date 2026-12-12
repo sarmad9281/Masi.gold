@@ -98,7 +98,6 @@ const ICONS_FOR_CREDIT: Record<CreditChannel, SafeHtml> = {
 export function SiteFooter(settings: SiteSettings): SafeHtml {
   const wa = waHref(settings);
   const creditText = (settings.creditText ?? "").trim();
-  const links = creditLinks(settings);
   return html`
     <footer class="site-footer">
       <div class="container">
@@ -146,7 +145,6 @@ export function SiteFooter(settings: SiteSettings): SafeHtml {
             : ""}
         </div>
       </div>
-      ${CreditSheet({ links })}
     </footer>
   `;
 }
@@ -262,7 +260,7 @@ export function Page(opts: {
   <link rel="stylesheet" href="/css/tokens.css?v=3">
   <link rel="stylesheet" href="/css/base.css?v=3">
   <link rel="stylesheet" href="/css/components.css?v=3">
-  <link rel="stylesheet" href="/css/pages.css?v=3">
+  <link rel="stylesheet" href="/css/pages.css?v=4">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${jsonLd ? html`<script type="application/ld+json">${raw(serializeJsonLd(jsonLd))}</script>` : ""}
 </head>
@@ -275,13 +273,14 @@ export function Page(opts: {
   </main>
   ${SiteFooter(settings)}
   ${MobileNav(currentPath)}
+  ${settings.creditText ? CreditSheet({ links: creditLinks(settings) }) : ""}
   <div class="toast" data-toast role="status" aria-live="polite"></div>
   <script src="/js/app.js?v=3" defer></script>
   <script src="/js/analytics.js?v=1" defer></script>
   ${scripts.map((src) => html`<script src="${src}?v=3" defer></script>`)}
   <!-- برگه‌ی اعتبار سازنده در فوتر همه‌ی صفحات است — اسکریپتش هم همیشه -->
   ${settings.creditText
-    ? html`<script src="/js/credit-sheet.js?v=1" defer></script>`
+    ? html`<script src="/js/credit-sheet.js?v=2" defer></script>`
     : ""}
   ${moduleScripts.map((src) => html`<script type="module" src="${src}?v=3"></script>`)}
 </body>

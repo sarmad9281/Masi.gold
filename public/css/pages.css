@@ -1871,9 +1871,41 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  /* زنجیره‌ی overscroll نباید به صفحه‌ی پشتی برسد */
+  overscroll-behavior: contain;
 }
 
 .credit-sheet[hidden] { display: none; }
+
+/* ---------------- قفل اسکرول صفحه‌ی پشتی ----------------
+ * وقتی برگه باز است، هیچ چیز پشت آن نباید حرکت کند (خواسته‌ی صریح کارفرما).
+ *
+ * سه لایه، چون هیچ‌کدام تنها کافی نیست:
+ *   ۱) `overflow: hidden` — دسکتاپ و همه‌ی مرورگرهای مدرن
+ *   ۲) `position: fixed` — **iOS Safari** که overflow روی body را نادیده می‌گیرد
+ *      (تکنیک کلاسیک scroll-lock؛ با top منفی در JS جبران می‌شود تا صفحه نپرد)
+ *   ۳) `overscroll-behavior` — جلوگیری از زنجیره‌ی اسکرول لمسی
+ *
+ * نکته: position:fixed روی body برای فرزندان position:fixed (خود برگه) containing
+ * block نمی‌سازد؛ و چون body دقیقاً اندازه‌ی ویوپورت می‌شود، حتی اگر مرورگری
+ * متفاوت عمل کند، برگه باز هم تمام صفحه را می‌پوشاند.
+ */
+body.credit-sheet-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  inline-size: 100%;
+  /* ارتفاع را عمداً تعیین نمی‌کنیم: body باید به اندازه‌ی محتوا بماند،
+     وگرنه با top: -scrollY تمام صفحه بالای viewport می‌افتد و خالی می‌شود. */
+}
+
+/* لمس روی backdrop فقط باید برگه را ببندد — نه اینکه چیزی را اسکرول کند */
+.credit-sheet-backdrop {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
 
 .credit-sheet-backdrop {
   position: absolute;
@@ -1901,6 +1933,13 @@
   transform: translateY(100%);
   transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
   will-change: transform;
+  /* اگر روزی کانال‌ها زیاد شدند، پنل خودش اسکرول شود — نه صفحه‌ی پشتی */
+  max-block-size: 88vh;
+  max-block-size: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .credit-sheet.is-open .credit-sheet-panel { transform: translateY(0); }

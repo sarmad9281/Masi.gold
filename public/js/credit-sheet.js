@@ -32,6 +32,56 @@
     return !sheet.hidden && sheet.classList.contains("is-open");
   }
 
+  /* ---------------- قفل اسکرول صفحه‌ی پشتی ----------------
+   * JS فقط offset را جبران می‌کند؛ خود قفل در CSS است (`body.credit-sheet-open`).
+   *
+   * چرا offset لازم است؟ روی iOS Safari، `overflow: hidden` روی body اسکرول را
+   * متوقف نمی‌کند؛ راه‌حل `position: fixed` روی body است. ولی چنین کاری body را
+   * به بالای صفحه می‌چسباند و کاربر «می‌پرد» به اول صفحه. پس موقعیت فعلی را
+   * منفی می‌گذاریم و هنگام بستن برمی‌گردانیم.
+   */
+  var scrollLockY = 0;
+
+  /**
+   * عرض اسکرول‌بار عمودی — با ناپدید شدنش محتوا ۱۰px می‌پرید.
+   * در RTL اسکرول‌بار سمت چپ (inline-start) است، در LTR سمت راست (inline-end).
+   */
+  function scrollbarWidth() {
+    return Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+  }
+
+  function lockBodyScroll() {
+    scrollLockY = window.scrollY || window.pageYOffset || 0;
+
+    // جبران عرض اسکرول‌بار تا چیدمان هنگام باز شدن نپرد
+    var gutter = scrollbarWidth();
+    if (gutter > 0) {
+      var isRtl = (document.documentElement.getAttribute("dir") || document.dir) === "rtl";
+      document.body.style[isRtl ? "paddingInlineStart" : "paddingInlineEnd"] = gutter + "px";
+    }
+
+    document.body.style.top = -scrollLockY + "px";
+    document.body.classList.add("credit-sheet-open");
+  }
+
+  function unlockBodyScroll() {
+    document.body.classList.remove("credit-sheet-open");
+    document.body.style.top = "";
+    document.body.style.paddingInlineStart = "";
+    document.body.style.paddingInlineEnd = "";
+    // بازگرداندن موقعیت — فقط اگر واقعاً جابه‌جا شده باشیم (از پرش بی‌مورد جلوگیری می‌کند)
+    if (scrollLockY > 0) {
+      // html دارای scroll-behavior:smooth است؛ بدون instant بازگردانی انیمیشن
+      // ناخواسته‌ای دیده می‌شود. instant در مرورگرهای قدیمی‌تر همان auto است.
+      try {
+        window.scrollTo({ top: scrollLockY, left: 0, behavior: "instant" });
+      } catch (err) {
+        window.scrollTo(0, scrollLockY);
+      }
+    }
+    scrollLockY = 0;
+  }
+
   function open() {
     if (isOpen()) return;
     if (closeTimer) {
@@ -44,7 +94,7 @@
     sheet.hidden = false;
     sheet.removeAttribute("inert");
     opener.setAttribute("aria-expanded", "true");
-    document.body.classList.add("credit-sheet-open");
+    lockBodyScroll();
 
     // یک فریم صبر کن تا مرورگر [hidden] را بردارد و transition اجرا شود
     window.requestAnimationFrame(function () {
@@ -65,7 +115,7 @@
 
     sheet.classList.remove("is-open");
     opener.setAttribute("aria-expanded", "false");
-    document.body.classList.remove("credit-sheet-open");
+    unlockBodyScroll();
 
     var hidden = function () {
       sheet.hidden = true;
@@ -85,6 +135,24 @@
       closeTimer = window.setTimeout(hidden, 300);
     }
   }
+
+  /* اگر صفحه از bfcache برگشت یا کاربر پیش از بستن ناوبری کرد،
+     قفل نباید روی body بماند (وگرنه صفحه‌ی بعدی اسکرول نمی‌شود). */
+  window.addEventListener("pageshow", function () {
+    if (!isOpen() && document.body.classList.contains("credit-sheet-open")) {
+      unlockBodyScroll();
+    }
+  });
+
+  window.addEventListener("pagehide", function () {
+    if (document.body.classList.contains("credit-sheet-open")) {
+      // بدون انیمیشن/فوکوس — فقط رهاکردن قفل
+      document.body.classList.remove("credit-sheet-open");
+      document.body.style.top = "";
+      document.body.style.paddingInlineStart = "";
+      document.body.style.paddingInlineEnd = "";
+    }
+  });
 
   /* ---------------- رویدادها ---------------- */
 
