@@ -731,7 +731,7 @@
   line-height: var(--lh-caption);
 }
 
-.footer-col h3 {
+.footer-col h2, .footer-col h3 {
   font-family: var(--font-body);
   font-size: var(--fs-sm);
   font-weight: 700;
@@ -1123,7 +1123,11 @@
   flex-wrap: wrap;
 }
 
-.pdp-breadcrumb a { display: inline-flex; align-items: center; min-block-size: 32px; }
+.pdp-breadcrumb a {
+  display: inline-flex; align-items: center; justify-content: center;
+  /* WCAG 2.5.8: هدف لمسی حداقل ۲۴×۲۴ */
+  min-block-size: 32px; min-inline-size: 28px; padding-inline: 4px;
+}
 .pdp-breadcrumb a:hover { color: var(--c-gold-deep); }
 .pdp-breadcrumb svg { inline-size: 12px; height: 12px; opacity: 0.6; }
 
@@ -1540,7 +1544,7 @@
   box-shadow: var(--sh-gold-soft);
 }
 
-.step-card h3 { font-size: var(--fs-body); font-weight: 700; margin-block-end: var(--sp-2); }
+.step-card h2, .step-card h3 { font-size: var(--fs-body); font-weight: 700; margin-block-end: var(--sp-2); }
 .step-card p { font-size: var(--fs-caption); color: var(--c-ink-70); }
 
 /* فرم */

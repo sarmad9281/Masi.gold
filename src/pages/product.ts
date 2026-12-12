@@ -234,32 +234,4 @@ export function ProductPage(opts: {
   `;
 }
 
-/** JSON-LD محصول — بدون قیمت (فقط نام، تصویر، وزن) */
-export function productJsonLd(p: ProductWithImage, settings: SiteSettings): string {
-  const img = buildResponsiveImage(p.image_path, p.title_fa);
-  const data: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: p.title_fa,
-    description: p.description ?? undefined,
-    sku: p.slug,
-    category: p.category_name ?? undefined,
-    brand: { "@type": "Brand", name: settings.siteName },
-    material: "طلای زرد ۱۸ عیار",
-    weight: {
-      "@type": "QuantitativeValue",
-      value: p.weight_soot / 1000,
-      unitText: "گرم",
-    },
-    /* توجه: هیچ فیلد قیمتی در JSON-LD نیست — تصمیم فریز شده.
-       قیمت روز فقط از طریق واتساپ اعلام می‌شود. */
-    offers: {
-      "@type": "Offer",
-      availability: "https://schema.org/InStock",
-      url: `${settings.siteUrl}/products/${p.slug}`,
-      seller: { "@type": "Organization", name: settings.siteName },
-    },
-  };
-  if (img) data.image = `${settings.siteUrl}${img.src}`;
-  return JSON.stringify(data);
-}
+/* JSON-LD محصول به src/lib/jsonld.ts منتقل شد — یک منبع واحد، بدون escape اشتباه. */

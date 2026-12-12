@@ -16,9 +16,10 @@ import {
 import { HomePage } from "./pages/home";
 import type { ProductQuery } from "./db";
 import { ShopPage, WEIGHT_RANGES, type ShopFilters } from "./pages/shop";
-import { ProductPage, productJsonLd } from "./pages/product";
+import { ProductPage } from "./pages/product";
+import { absoluteImageUrl, breadcrumbJsonLd, faqJsonLd, pageGraph, productJsonLd, simpleGraph } from "./lib/jsonld";
 import { CollectionPage } from "./pages/collection";
-import { AboutPage, ContactPage, CustomOrderPage, FaqPage } from "./pages/static-pages";
+import { AboutPage, ContactPage, CustomOrderPage, FAQS, FaqPage } from "./pages/static-pages";
 import { CartPage } from "./pages/cart";
 import { StatusPage } from "./pages/status";
 import { NotFoundPage } from "./pages/not-found";
@@ -103,6 +104,7 @@ app.get("/", async (c) => {
           "Masi.gold — آتلیه پلاک‌های طلا. پلاک‌های دست‌ساز با خطاطی فارسی، عیار ۱۸ و وزن دقیق گرم و سوت. استعلام قیمت روز در واتساپ.",
         currentPath: "/",
         settings,
+        jsonLd: simpleGraph(settings, [{ name: "خانه", path: "/" }]),
         body: HomePage({
           settings,
           heroProduct,
@@ -164,6 +166,10 @@ app.get("/shop", async (c) => {
           : "فروشگاه Masi.gold — همه‌ی پلاک‌ها، گردن‌بندها و دستبندهای طلا با وزن دقیق گرم و سوت.",
         currentPath: "/shop",
         settings,
+        jsonLd: simpleGraph(settings, [
+          { name: "خانه", path: "/" },
+          { name: "فروشگاه", path: "/shop" },
+        ]),
         body: ShopPage({ settings, products, total, categories, filters }),
       }),
     ),
@@ -200,7 +206,19 @@ app.get("/products/:slug", async (c) => {
           `${found.product.title_fa} — پلاک طلای دست‌ساز Masi با عیار ۱۸ و وزن ${formatWeightTitle(found.product.weight_soot)}.`,
         currentPath: `/products/${slug}`,
         settings,
-        jsonLd: productJsonLd(found.product, settings),
+        ogType: "product",
+        ogImage: absoluteImageUrl(settings, found.product.image_path),
+        jsonLd: pageGraph(settings, [
+          breadcrumbJsonLd(settings, [
+            { name: "خانه", path: "/" },
+            { name: "فروشگاه", path: "/shop" },
+            ...(found.product.category_name && found.product.category_slug
+              ? [{ name: found.product.category_name, path: `/collections/${found.product.category_slug}` }]
+              : []),
+            { name: found.product.title_fa, path: `/products/${slug}` },
+          ]),
+          productJsonLd(found.product, settings, { categorySlug: found.product.category_slug }),
+        ]),
         productId: found.product.id,
         body: ProductPage({ settings, product: found.product, images: found.images, related }),
       }),
@@ -241,6 +259,22 @@ app.get("/collections/:slug", async (c) => {
         description: category.description ?? `${category.name_fa} — کالکشن Masi.gold. وزن دقیق و استعلام قیمت روز در واتساپ.`,
         currentPath: `/collections/${slug}`,
         settings,
+        ogImage: absoluteImageUrl(settings, products[0]?.image_path),
+        jsonLd: pageGraph(settings, [
+          breadcrumbJsonLd(settings, [
+            { name: "خانه", path: "/" },
+            { name: "فروشگاه", path: "/shop" },
+            { name: category.name_fa, path: `/collections/${slug}` },
+          ]),
+          {
+            "@type": "CollectionPage",
+            "@id": `${settings.siteUrl}/collections/${slug}#collection`,
+            name: category.name_fa,
+            description: category.description ?? undefined,
+            inLanguage: "fa-IR",
+            isPartOf: { "@id": `${settings.siteUrl}/#website` },
+          },
+        ]),
         body: CollectionPage({ settings, category, products, allCategories: categories }),
       }),
     ),
@@ -259,6 +293,10 @@ app.get("/about", async (c) => {
         description: "داستان Masi — آتلیه‌ی پلاک‌های طلا با خطاطی فارسی، ساخت دست و عیار ۱۸.",
         currentPath: "/about",
         settings,
+        jsonLd: simpleGraph(settings, [
+          { name: "خانه", path: "/" },
+          { name: "درباره ما", path: "/about" },
+        ]),
         body: AboutPage({ settings, hero: heroList[0] }),
       }),
     ),
@@ -274,6 +312,13 @@ app.get("/faq", async (c) => {
         description: "پاسخ پرسش‌های رایج درباره‌ی اصالت، وزن گرم و سوت، ارسال و مرجوعی خرید از Masi.gold.",
         currentPath: "/faq",
         settings,
+        jsonLd: pageGraph(settings, [
+          breadcrumbJsonLd(settings, [
+            { name: "خانه", path: "/" },
+            { name: "سؤالات متداول", path: "/faq" },
+          ]),
+          faqJsonLd(FAQS),
+        ]),
         body: FaqPage(),
       }),
     ),
@@ -289,6 +334,10 @@ app.get("/contact", async (c) => {
         description: "راه‌های تماس با Masi.gold — واتساپ، اینستاگرام و فرم سفارش اختصاصی.",
         currentPath: "/contact",
         settings,
+        jsonLd: simpleGraph(settings, [
+          { name: "خانه", path: "/" },
+          { name: "تماس با ما", path: "/contact" },
+        ]),
         body: ContactPage({ settings }),
       }),
     ),
@@ -304,6 +353,10 @@ app.get("/custom-order", async (c) => {
         description: "سفارش پلاک طلای اختصاصی از آتلیه Masi — طرح، خطاطی و وزن دلخواه، استعلام در واتساپ.",
         currentPath: "/custom-order",
         settings,
+        jsonLd: simpleGraph(settings, [
+          { name: "خانه", path: "/" },
+          { name: "سفارش اختصاصی", path: "/custom-order" },
+        ]),
         body: CustomOrderPage({ settings }),
       }),
     ),

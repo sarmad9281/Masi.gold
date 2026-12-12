@@ -9,13 +9,13 @@
   --c-cream: #faf7f2;
   --c-ivory: #fffdf8;
   --c-gold: #c9a86a;
-  --c-gold-deep: #a8874a;
+  --c-gold-deep: #80642a; /* تیره‌تر شد برای متن طلایی با کنتراست AA */
   --c-gold-rich: #b9965a;
   --c-gold-light: #e8d9b8;
   --c-gold-pale: #f4ecdc;
   --c-ink: #1c1b18;
   --c-ink-70: #4c4a44;
-  --c-ink-50: #78756d;
+  --c-ink-50: #6b6860;   /* تیره‌تر شد تا کنتراست AA (≥۴.۵) روی همه‌ی پس‌زمینه‌ها پاس شود */
   --c-line: #ebe4d8;
   --c-line-gold: rgba(176, 143, 79, 0.22);
   --c-cream-deep: #f3ede3;
