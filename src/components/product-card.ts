@@ -48,6 +48,7 @@ export function ProductCard(p: ProductWithImage, opts: { priority?: boolean; fla
           type="button"
           class="quick-add"
           data-quick-add
+          data-product-id="${p.id}"
           data-slug="${p.slug}"
           data-title="${p.title_fa}"
           data-weight="${p.weight_soot}"

@@ -18,7 +18,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "images": "node scripts/optimize-images.mjs",
     "check:no-price": "node scripts/check-no-price.mjs",
-    "verify": "npm run typecheck && npm run test && npm run check:no-price",
+    "build:client": "node scripts/build-client.mjs",
+    "verify": "npm run build:client && npm run typecheck && npm run test && npm run check:no-price",
     "preview:images": "node scripts/screenshot.mjs"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261210.1",
+    "esbuild": "^0.28.2",
     "lightningcss": "1.30.2",
     "sharp": "0.35.6",
     "typescript": "5.9.3",

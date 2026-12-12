@@ -302,6 +302,7 @@ app.get("/cart", async (c) => {
         currentPath: "/cart",
         settings,
         noIndex: true,
+        moduleScripts: ["/js/cart-page.js"],
         body: CartPage({ settings }),
       }),
     ),
