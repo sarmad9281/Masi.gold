@@ -36,6 +36,7 @@ const ICON_PATHS = {
   arrowEnd: `<svg ${attrs}><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`,
   copy: `<svg ${attrs}><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M15 5.6A2.6 2.6 0 0 0 12.4 3H6.6A2.6 2.6 0 0 0 4 5.6v5.8A2.6 2.6 0 0 0 6.6 14"/></svg>`,
   db: `<svg ${attrs}><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>`,
+  telegram: `<svg ${attrs} stroke-width="0"><path fill="currentColor" d="M21.4 4.3 2.9 11.5c-.9.35-.88 1.66.03 1.97l4.1 1.4 1.6 5.1c.22.7 1.1.9 1.6.37l2.3-2.4 4.3 3.2c.62.46 1.5.12 1.67-.63l3.1-14.6c.2-.9-.7-1.6-1.5-1.3ZM9.2 14.1l8.4-5.3-7 6.3-.3 3.3-1.1-4.3Z"/></svg>`,
   medal: `<svg ${attrs}><circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 4h7M9.6 4l1.4 5M14.4 4 13 9"/><path d="m12 12.3.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2L9.1 14.4l2-.3Z"/></svg>`,
 } as const;
 

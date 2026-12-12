@@ -20,6 +20,10 @@ import {
 } from "../lib/admin/analytics";
 import { OwnerAnalyticsPage, OwnerReportsPage, type ReportsData } from "../pages/owner/reports";
 import { OwnerLockPage, OwnerHealthPage } from "../pages/owner/lock";
+import { OwnerCreditPage } from "../pages/owner/credit";
+import { getRawSettings, updateCreditSettings } from "../lib/admin/data";
+import { isSafeCreditValue, CREDIT_TEXT_MAX } from "../lib/credit";
+import { parseWhatsappNumber } from "../lib/admin/validation";
 import type { HealthSnapshot } from "../pages/owner/reports";
 
 const RANGE_LABELS: Record<number, string> = {
@@ -252,6 +256,101 @@ export function buildOwnerRoutes() {
     }
 
     return c.redirect(`/owner/lock?notice=${shouldLock ? "locked" : "unlocked"}`, 303);
+  });
+
+  /* ============================ سازنده سایت ============================ */
+  /**
+   * فقط مالک. در /admin هیچ معادلی وجود ندارد — خواسته‌ی صریح کارفرما.
+   * تغییر جمله یا لینک‌ها بلافاصله در فوتر همه‌ی صفحات دیده می‌شود.
+   */
+
+  owner.get("/credit", async (c) => {
+    const settings = await getSettingsCached(c.env, { fresh: true });
+    const raw = await getRawSettings(c.env);
+
+    return c.html(
+      String(
+        OwnerCreditPage({
+          session: c.get("admin"),
+          settings,
+          raw,
+          errors: [],
+          ...(c.req.query("notice") === "updated" ? { notice: "تنظیمات سازنده سایت ذخیره شد." } : {}),
+          ...(c.req.query("error") === "invalid" ? { errors: [{ field: "credit_text", message: "درخواست نامعتبر بود." }] } : {}),
+        }),
+      ),
+    );
+  });
+
+  owner.post("/credit", async (c) => {
+    const contentType = c.req.header("Content-Type") ?? "";
+    if (!contentType.includes("application/x-www-form-urlencoded")) {
+      return c.redirect("/owner/credit?error=invalid", 303);
+    }
+
+    const form = await c.req.parseBody();
+    const settings = await getSettingsCached(c.env, { fresh: true });
+    const errors: { field: string; message: string }[] = [];
+
+    // ۱) جمله — trim و سقف طول؛ خالی مجاز است (دکمه‌ی فوتر حذف می‌شود)
+    const textRaw = String(form.credit_text ?? "").trim().slice(0, CREDIT_TEXT_MAX);
+
+    // ۲) واتساپ — همان اعتبارسنجی تنظیمات سایت (فقط ارقام، ۸ تا ۱۵ رقم)
+    const whatsapp = parseWhatsappNumber(form.credit_whatsapp);
+    if (!whatsapp.ok) {
+      errors.push({ field: "credit_whatsapp", message: whatsapp.errors[0]?.message ?? "شماره واتساپ معتبر نیست." });
+    }
+
+    // ۳) اینستاگرام و ۴) تلگرام — handle یا URL کامل http(s)
+    const instagramRaw = String(form.credit_instagram ?? "").trim().slice(0, 120);
+    if (!isSafeCreditValue("instagram", instagramRaw)) {
+      errors.push({
+        field: "credit_instagram",
+        message: "فقط آیدی یا لینک http/https مجاز است.",
+      });
+    }
+
+    const telegramRaw = String(form.credit_telegram ?? "").trim().slice(0, 120);
+    if (!isSafeCreditValue("telegram", telegramRaw)) {
+      errors.push({
+        field: "credit_telegram",
+        message: "فقط آیدی یا لینک http/https مجاز است.",
+      });
+    }
+
+    if (errors.length) {
+      const raw = await getRawSettings(c.env);
+      // ورودی‌های کاربر را نشان بده تا دوباره تایپ نکند
+      return c.html(
+        String(
+          OwnerCreditPage({
+            session: c.get("admin"),
+            settings,
+            raw: {
+              ...raw,
+              credit_text: textRaw,
+              credit_whatsapp: String(form.credit_whatsapp ?? ""),
+              credit_instagram: instagramRaw,
+              credit_telegram: telegramRaw,
+            },
+            errors,
+          }),
+        ),
+        400,
+      );
+    }
+
+    await updateCreditSettings(c.env, {
+      text: textRaw,
+      whatsapp: whatsapp.ok ? whatsapp.data : "",
+      instagram: instagramRaw,
+      telegram: telegramRaw,
+    });
+
+    // 🔑 ابطال فوری کش — جمله‌ی فوتر در همه‌ی صفحات بلافاصله عوض می‌شود
+    await bumpSettingsVersion(c.env);
+
+    return c.redirect("/owner/credit?notice=updated", 303);
   });
 
   owner.notFound((c) => c.redirect("/owner", 303));

@@ -20,6 +20,10 @@ const settings: SiteSettings = {
   whatsappNumber: "989121234567",
   instagram: "masi.gold",
   siteLocked: false,
+  creditText: "ساخته شده توسط SARMAD",
+  creditWhatsapp: "989167347075",
+  creditInstagram: "sarmad_fallahzadeh",
+  creditTelegram: "sarmad_fallahzadeh",
 };
 
 const product: ProductWithImage = {

@@ -13,7 +13,8 @@
  */
 
 import type { Context, Env as HonoEnv, Next } from "hono";
-import type { Env } from "../lib/types";
+import type { Env, SiteSettings } from "../lib/types";
+import { CREDIT_SETTINGS_FALLBACK } from "../lib/credit";
 import { getSession, type AdminRole, type SessionInfo } from "../lib/admin/session";
 import { ensureAdminSchema } from "../lib/admin/schema";
 import { AdminLoginPage, AdminRoleMismatchPage } from "../components/admin-login";
@@ -64,7 +65,15 @@ export function requireRole(role: AdminRole) {
       return c.html(
         String(
           AdminRoleMismatchPage({
-            settings: settings ?? { siteName: "Masi.gold", siteUrl: "https://masi.gold", whatsappNumber: "", instagram: "", siteLocked: false },
+            settings:
+              settings ?? {
+                siteName: "Masi.gold",
+                siteUrl: "https://masi.gold",
+                whatsappNumber: "",
+                instagram: "",
+                siteLocked: false,
+                ...CREDIT_SETTINGS_FALLBACK,
+              },
             requiredRole: role,
             currentRole: session.role,
           }),
@@ -97,12 +106,13 @@ export async function renderLogin<E extends HonoEnv>(
 ): Promise<Response> {
   const env = c.env as unknown as Env;
   const settings = await getSettingsCached(env).catch(() => null);
-  const fallback = {
+  const fallback: SiteSettings = {
     siteName: "Masi.gold",
     siteUrl: "https://masi.gold",
     whatsappNumber: "",
     instagram: "masi.gold",
     siteLocked: false,
+    ...CREDIT_SETTINGS_FALLBACK,
   };
 
   const next = c.req.query("next");

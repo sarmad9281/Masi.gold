@@ -4,6 +4,7 @@ import { brandSeal } from "./brand";
 import { goldDust } from "./ornament";
 import type { SiteSettings } from "../lib/types";
 import { serializeJsonLd } from "../lib/jsonld";
+import { creditLinks, type CreditChannel, type CreditLink } from "../lib/credit";
 
 /** ناوبری اصلی موبایل (پیل شیشه‌ای) — خانه، فروشگاه، سبد استعلام، تماس */
 const NAV_ITEMS = [
@@ -87,8 +88,17 @@ export function MobileNav(currentPath: string): SafeHtml {
   `;
 }
 
+/** آیکون هر کانال در برگه */
+const ICONS_FOR_CREDIT: Record<CreditChannel, SafeHtml> = {
+  whatsapp: icons.whatsapp,
+  instagram: icons.instagram,
+  telegram: icons.telegram,
+};
+
 export function SiteFooter(settings: SiteSettings): SafeHtml {
   const wa = waHref(settings);
+  const creditText = (settings.creditText ?? "").trim();
+  const links = creditLinks(settings);
   return html`
     <footer class="site-footer">
       <div class="container">
@@ -128,9 +138,51 @@ export function SiteFooter(settings: SiteSettings): SafeHtml {
         <div class="footer-bottom">
           <span>© ${settings.siteName} — تمامی حقوق محفوظ است.</span>
           <span>استعلام قیمت روز فقط از طریق واتساپ · بدون نمایش قیمت در سایت</span>
+          ${creditText
+            ? html`<button type="button" class="footer-credit" data-credit-open aria-expanded="false" aria-controls="credit-sheet" aria-haspopup="dialog">
+                <span class="footer-credit-text">${creditText}</span>
+                <span class="footer-credit-mark" aria-hidden="true">${icons.sparkles}</span>
+              </button>`
+            : ""}
         </div>
       </div>
+      ${CreditSheet({ links })}
     </footer>
+  `;
+}
+
+/**
+ * برگه‌ی راه‌های ارتباطی سازنده — markup ثابت در همه‌ی صفحات.
+ * باز/بسته شدن با public/js/credit-sheet.js است؛ بدون JS برگه بسته می‌ماند
+ * و لینک‌های واقعی هم در همان فوتر عادی سالم‌اند (تخریب تدریجی).
+ */
+function CreditSheet(opts: { links: CreditLink[] }): SafeHtml {
+  const { links } = opts;
+  return html`
+    <div class="credit-sheet" id="credit-sheet" data-credit-sheet hidden>
+      <div class="credit-sheet-backdrop" data-credit-close></div>
+      <div class="credit-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="credit-sheet-title">
+        <div class="credit-sheet-head">
+          <h2 class="credit-sheet-title" id="credit-sheet-title">راه‌های ارتباطی سازنده سایت</h2>
+          <button type="button" class="credit-sheet-close" data-credit-close aria-label="بستن">${icons.close}</button>
+        </div>
+        ${links.length
+          ? html`<ul class="credit-sheet-links">
+              ${links.map(
+                (link) => html`
+                  <li>
+                    <a class="credit-sheet-link" href="${link.href}" target="_blank" rel="noopener noreferrer">
+                      <span class="credit-sheet-icon" aria-hidden="true">${ICONS_FOR_CREDIT[link.channel]}</span>
+                      <span class="credit-sheet-label">${link.label}</span>
+                      <span class="credit-sheet-go" aria-hidden="true">${icons.arrowEnd}</span>
+                    </a>
+                  </li>
+                `,
+              )}
+            </ul>`
+          : html`<p class="credit-sheet-empty">هنوز راه ارتباطی ثبت نشده است.</p>`}
+      </div>
+    </div>
   `;
 }
 
@@ -227,6 +279,10 @@ export function Page(opts: {
   <script src="/js/app.js?v=3" defer></script>
   <script src="/js/analytics.js?v=1" defer></script>
   ${scripts.map((src) => html`<script src="${src}?v=3" defer></script>`)}
+  <!-- برگه‌ی اعتبار سازنده در فوتر همه‌ی صفحات است — اسکریپتش هم همیشه -->
+  ${settings.creditText
+    ? html`<script src="/js/credit-sheet.js?v=1" defer></script>`
+    : ""}
   ${moduleScripts.map((src) => html`<script type="module" src="${src}?v=3"></script>`)}
 </body>
 </html>`;

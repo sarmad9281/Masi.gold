@@ -35,6 +35,7 @@ export const ADMIN_ICONS = {
   lock: raw(`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.4v2.6"/></svg>`),
   unlock: raw(`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V7.8a3.6 3.6 0 0 1 7.1-.8"/><path d="M12 14.4v2.6"/></svg>`),
   logout: raw(`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8V6.4A1.9 1.9 0 0 0 12.1 4.5H6.4A1.9 1.9 0 0 0 4.5 6.4v11.2a1.9 1.9 0 0 0 1.9 1.9h5.7a1.9 1.9 0 0 0 1.9-1.9V16"/><path d="M9.5 12h10"/><path d="m16.4 8.6 3.4 3.4-3.4 3.4"/></svg>`),
+  medal: raw(`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 4h7M9.6 4l1.4 5M14.4 4 13 9"/><path d="m12 12.3.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2L9.1 14.4l2-.3Z"/></svg>`),
   external: raw(`<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5h5.5V10"/><path d="m19.5 4.5-8 8"/><path d="M18 14v4.5a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 18.5V7.6A1.6 1.6 0 0 1 5.6 6H10"/></svg>`),
 } as const;
 
@@ -51,6 +52,8 @@ export const OWNER_NAV: AdminNavItem[] = [
   { href: "/owner", label: "گزارش‌ها", icon: "chart" },
   { href: "/owner/analytics", label: "بازدید و استعلام", icon: "pulse" },
   { href: "/owner/health", label: "سلامت سایت", icon: "lock" },
+  { href: "/owner/lock", label: "قفل سایت", icon: "lock" },
+  { href: "/owner/credit", label: "سازنده سایت", icon: "medal" },
 ];
 
 /**

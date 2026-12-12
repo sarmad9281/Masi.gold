@@ -72,4 +72,13 @@ export interface SiteSettings {
   instagram: string;
   /** قفل سایت (حالت تعمیرات) — فقط مالک می‌تواند تغییر دهد */
   siteLocked: boolean;
+  /* ---- اعتبار سازنده (فاز ۷) — فقط از پنل مالک /owner/credit ویرایش می‌شود ---- */
+  /** جمله‌ی فوتر؛ خالی = دکمه رندر نمی‌شود */
+  creditText: string;
+  /** فقط ارقام — برای wa.me */
+  creditWhatsapp: string;
+  /** handle یا URL کامل http(s) */
+  creditInstagram: string;
+  /** handle یا URL کامل http(s) */
+  creditTelegram: string;
 }

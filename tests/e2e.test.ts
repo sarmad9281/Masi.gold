@@ -188,10 +188,14 @@ describe("Worker + D1 — e2e", () => {
     if (!serverUp) return;
     const { status, text } = await get("/products/plaque-ghalb-1");
     expect(status).toBe(200);
-    // اگر شماره تنظیم شده باشد: لینک wa.me با لینک محصول
-    if (text.includes("wa.me/")) {
-      const href = /href="(https:\/\/wa\.me\/[^"]+)"/.exec(text)?.[1] ?? "";
-      const decoded = decodeURIComponent(href.replace(/&amp;/g, "&"));
+    // توجه: از فاز ۷ لینک واتساپ سازنده هم در برگه‌ی فوتر هست و text= ندارد؛
+    // پس باید همان لینک CTA محصول (که query «text» دارد) را انتخاب کنیم.
+    const ctaHref = [...text.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)]
+      .map((m) => m[1] ?? "")
+      .find((href) => href.includes("text="));
+
+    if (ctaHref) {
+      const decoded = decodeURIComponent(ctaHref.replace(/&amp;/g, "&"));
       expect(decoded).toContain("/products/plaque-ghalb-1");
       expect(decoded).toContain("وزن:");
     } else {
@@ -513,5 +517,91 @@ describe("Worker + D1 — e2e", () => {
     // همه‌ی پاسخ‌ها بایت‌به‌بایت یکسان
     expect(bodies[1]).toEqual(bodies[0]);
     expect(bodies[2]).toEqual(bodies[0]);
+  });
+
+  /* ---------------- فاز ۷: جمله‌ی سازنده و برگه‌ی ارتباطات ---------------- */
+
+  it("footer carries the credit line as a button with dialog controls", async () => {
+    if (!serverUp) return;
+    const { status, text } = await get("/");
+    expect(status).toBe(200);
+    // دکمه (نه لینک بی‌مقصد) با ARIA درست
+    expect(text).toContain('class="footer-credit"');
+    expect(text).toContain('data-credit-open');
+    expect(text).toContain('aria-expanded="false"');
+    expect(text).toContain('aria-controls="credit-sheet"');
+    expect(text).toContain('aria-haspopup="dialog"');
+  });
+
+  it("credit sheet markups exists with dialog semantics and the Persian title", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/");
+    expect(text).toContain('id="credit-sheet"');
+    expect(text).toContain('role="dialog"');
+    expect(text).toContain('aria-modal="true"');
+    expect(text).toContain('aria-labelledby="credit-sheet-title"');
+    expect(text).toContain("راه‌های ارتباطی سازنده سایت");
+    // قاعده رویدادها در همه‌ی صفحات پس از حذف/پنهان‌کردن جمله هم باید بماند
+    expect(text).toContain("/js/credit-sheet.js");
+  });
+
+  it("credit links are absolute, safe schemes, and open in a new tab", async () => {
+    if (!serverUp) return;
+    const { text } = await get("/");
+    const links = [...text.matchAll(/<a class="credit-sheet-link" href="([^"]+)"([^>]*)>/g)];
+    expect(links.length).toBeGreaterThan(0);
+
+    for (const [, hrefRaw, extraRaw] of links) {
+      const href = hrefRaw ?? "";
+      const extra = extraRaw ?? "";
+      expect(href, href).toMatch(/^https:\/\//);
+      // هیچ scheme خطرناکی — حتی اگر داده‌ی دیتابیس آلوده باشد
+      expect(href.toLowerCase()).not.toContain("javascript:");
+      expect(href.toLowerCase()).not.toContain("data:");
+      expect(extra).toContain('target="_blank"');
+      expect(extra).toContain('rel="noopener noreferrer"');
+    }
+  });
+
+  it("footer credit text is rendered from settings, not hard-coded per page", async () => {
+    if (!serverUp) return;
+    // همان متن در دو صفحه‌ی متفاوت (SSR مشترک فوتر)
+    const home = await get("/");
+    const shop = await get("/shop");
+    const extract = (html: string) =>
+      /<span class="footer-credit-text">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
+
+    const homeText = extract(home.text);
+    const shopText = extract(shop.text);
+    expect(homeText).toBeTruthy();
+    expect(homeText).toBe(shopText);
+  });
+
+  it("owner credit page is guarded: anonymous redirects, client is forbidden", async () => {
+    if (!serverUp) return;
+
+    // ۱) بدون ورود → ریدایرکت به ورود مالک
+    const anon = await fetch(BASE + "/owner/credit", { redirect: "manual" });
+    expect([302, 303]).toContain(anon.status);
+    expect(anon.headers.get("location") ?? "").toContain("/owner/login");
+
+    // ۲) با سشن کارفرما → ۴۰۳ (نقش اشتباه)
+    const clientLogin = await fetch(BASE + "/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ username: "client", password: "ClientTest2026x" }),
+      redirect: "manual",
+    });
+    // اگر رمز seed نشده یا rate-limit فعال است، تست بی‌معناست — skip کن
+    // (بدون این، یک تست به بودجه‌ی rate-limit تست‌های دیگر گره می‌خورد و flaky می‌شود)
+    if (clientLogin.status === 429) return;
+    const cookie = clientLogin.headers.get("set-cookie");
+    if (clientLogin.status !== 303 || !cookie) return;
+
+    const withClient = await fetch(BASE + "/owner/credit", {
+      headers: { cookie: cookie.split(";")[0] ?? "" },
+      redirect: "manual",
+    });
+    expect(withClient.status).toBe(403);
   });
 });

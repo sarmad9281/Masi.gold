@@ -996,3 +996,49 @@ html[dir="rtl"] .admin-select { background-position: 1rem calc(50% + 1px), 1.3re
   .admin-layout { grid-template-columns: 1fr; }
   .admin-body { background: #fff; }
 }
+
+/* ==================== پیش‌نمایش برگه‌ی سازنده (فاز ۷) ==================== */
+.admin-credit-preview {
+  border: 1px solid var(--c-line);
+  border-radius: 0.9rem;
+  background: var(--c-cream-deep);
+  padding: 0.9rem 1rem;
+}
+
+.admin-credit-preview-head {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--c-ink);
+  padding-block-end: 0.6rem;
+  border-block-end: 1px solid var(--c-line);
+  margin-block-end: 0.5rem;
+}
+
+.admin-credit-preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-credit-preview-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.admin-credit-preview-channel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.admin-credit-preview-url {
+  font-size: 0.72rem;
+  color: var(--c-ink-50);
+  word-break: break-all;
+  text-align: start;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}

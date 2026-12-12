@@ -1,4 +1,5 @@
 import type { ProductWithImage, Category, SiteSettings, ProductImage, Product } from "../lib/types";
+import { CREDIT_DEFAULTS } from "../lib/credit";
 
 /**
  * لایه دسترسی داده — SQL خام روی D1.
@@ -220,6 +221,11 @@ export async function getSettings(db: D1Database): Promise<SiteSettings> {
     whatsappNumber: (map.get("whatsapp_number") ?? "").replace(/[^\d]/g, ""),
     instagram: map.get("instagram") ?? "masi.gold",
     siteLocked: map.get("site_locked") === "1",
+    // اعتبار سازنده — اگر ردیف نبود همان پیش‌فرض‌های مایگریشن ۰۰۰۹
+    creditText: map.get("credit_text") ?? CREDIT_DEFAULTS.text,
+    creditWhatsapp: (map.get("credit_whatsapp") ?? CREDIT_DEFAULTS.whatsapp).replace(/\D/g, ""),
+    creditInstagram: map.get("credit_instagram") ?? CREDIT_DEFAULTS.instagram,
+    creditTelegram: map.get("credit_telegram") ?? CREDIT_DEFAULTS.telegram,
   };
 }
 
