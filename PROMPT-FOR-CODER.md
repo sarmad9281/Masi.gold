@@ -6,6 +6,7 @@
 - فاز ۱: `tasks/PROMPT-phase-1.md`
 - فاز ۶ (آپلود عکس از گالری): `tasks/PROMPT-phase-6.md`
 - فاز ۷ (جمله اعتباری فوتر + راه‌های ارتباطی سازنده): `tasks/PROMPT-phase-7.md`
+- فاز ۸ (پیش‌نمایش واتساپ — site_url و og:image جی‌پی‌جی): `tasks/PROMPT-phase-8.md`
 
 ---
 
