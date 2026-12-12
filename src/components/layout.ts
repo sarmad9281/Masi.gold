@@ -137,13 +137,15 @@ export function SiteFooter(settings: SiteSettings): SafeHtml {
         <div class="footer-bottom">
           <span>© ${settings.siteName} — تمامی حقوق محفوظ است.</span>
           <span>استعلام قیمت روز فقط از طریق واتساپ · بدون نمایش قیمت در سایت</span>
-          ${creditText
-            ? html`<button type="button" class="footer-credit" data-credit-open aria-expanded="false" aria-controls="credit-sheet" aria-haspopup="dialog">
+        </div>
+        ${creditText
+          ? html`<div class="footer-credit-row">
+              <button type="button" class="footer-credit" data-credit-open aria-expanded="false" aria-controls="credit-sheet" aria-haspopup="dialog">
                 <span class="footer-credit-text">${creditText}</span>
                 <span class="footer-credit-mark" aria-hidden="true">${icons.sparkles}</span>
-              </button>`
-            : ""}
-        </div>
+              </button>
+            </div>`
+          : ""}
       </div>
     </footer>
   `;
@@ -257,10 +259,10 @@ export function Page(opts: {
     : ""}
   <link rel="preload" href="/fonts/Estedad-Variable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
   <link rel="preload" href="/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/tokens.css?v=3">
+  <link rel="stylesheet" href="/css/tokens.css?v=4">
   <link rel="stylesheet" href="/css/base.css?v=3">
   <link rel="stylesheet" href="/css/components.css?v=3">
-  <link rel="stylesheet" href="/css/pages.css?v=4">
+  <link rel="stylesheet" href="/css/pages.css?v=5">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${jsonLd ? html`<script type="application/ld+json">${raw(serializeJsonLd(jsonLd))}</script>` : ""}
 </head>

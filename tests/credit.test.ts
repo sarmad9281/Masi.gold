@@ -332,19 +332,24 @@ describe("قفل اسکرول صفحه‌ی پشتی هنگام باز بودن 
     expect(rule).not.toMatch(/inset-block-end\s*:/);
   });
 
-  it("نسخه‌ی کش صفحات/اسکریپت برگه افزایش یافته است", () => {
+  it("نسخه‌ی کش استایل‌ها و اسکریپت برگه به‌روز است", () => {
     // فایل‌های استاتیک با max-age=604800 (۷ روز) سرو می‌شوند. اگر نسخه‌ی
-    // کوئری‌استرینگ عوض نشود، QA همان CSS قدیمیِ بدون قاعده‌ی قفل را می‌بیند
-    // و باگ «رفع‌شده» به نظر نمی‌رسد. این تست جلوی تکرار آن را می‌گیرد.
+    // کوئری‌استرینگ عوض نشود، کاربر تا یک هفته همان CSS قدیمی را می‌بیند و
+    // تغییر «اعمال‌شده» به نظر نمی‌رسد. این تست جلوی تکرار آن را می‌گیرد.
     const { readFileSync } = require("node:fs");
     const layout = readFileSync(join(__dirname, "..", "src", "components", "layout.ts"), "utf8");
-    const cssV = /pages\.css\?v=(\d+)/.exec(layout)?.[1];
+    const pagesV = /pages\.css\?v=(\d+)/.exec(layout)?.[1];
+    const tokensV = /tokens\.css\?v=(\d+)/.exec(layout)?.[1];
     const jsV = /credit-sheet\.js\?v=(\d+)/.exec(layout)?.[1];
-    expect(cssV, "نسخه‌ی pages.css پیدا نشد").toBeTruthy();
+    expect(pagesV, "نسخه‌ی pages.css پیدا نشد").toBeTruthy();
+    expect(tokensV, "نسخه‌ی tokens.css پیدا نشد").toBeTruthy();
     expect(jsV, "نسخه‌ی credit-sheet.js پیدا نشد").toBeTruthy();
-    // هر دو باید از نسخه‌ی اولیه بالاتر باشند (v=1 نسخه‌ی پیش از رفع باگ است)
-    expect(Number(cssV)).toBeGreaterThan(3);
-    expect(Number(jsV)).toBeGreaterThan(1);
+    // pages.css: وسط‌چینی + آبی (v=5)
+    expect(Number(pagesV)).toBeGreaterThanOrEqual(5);
+    // tokens.css: توکن‌های آبی جدید (v=4) — بدون این بومپ var(--c-blue) خالی
+    // می‌ماند و متن اصلاً آبی نمی‌شود، حتی اگر pages.css تازه باشد.
+    expect(Number(tokensV)).toBeGreaterThanOrEqual(4);
+    expect(Number(jsV)).toBeGreaterThanOrEqual(2);
   });
 
   it("بازگردانی اسکرول از انیمیشن smooth جلوگیری می‌کند", () => {
@@ -426,3 +431,146 @@ describe("قفل اسکرول صفحه‌ی پشتی هنگام باز بودن 
   });
 });
 
+describe("ظاهر جمله‌ی اعتبار — وسط‌چین و آبی", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const root = join(__dirname, "..");
+  const css = readFileSync(join(root, "public", "css", "pages.css"), "utf8");
+  const tokens = readFileSync(join(root, "public", "css", "tokens.css"), "utf8");
+  const layout = readFileSync(join(root, "src", "components", "layout.ts"), "utf8");
+
+  function block(src: string, selector: string): string | null {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = new RegExp(escaped + "\\s*\\{([^}]*)\\}").exec(src);
+    return m?.[1] ?? null;
+  }
+
+  /** مقدار یک توکن رنگ CSS */
+  function token(name: string): string | null {
+    const m = new RegExp("--" + name + ":\\s*(#[0-9a-fA-F]{3,8})").exec(tokens);
+    return m?.[1] ?? null;
+  }
+
+  /** نسبت کنتراست WCAG 2.1 */
+  function contrast(fg: string, bg: string): number {
+    const lin = (c: number) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const lum = (h: string) => {
+      const x = h.replace("#", "");
+      const r = parseInt(x.slice(0, 2), 16);
+      const g = parseInt(x.slice(2, 4), 16);
+      const b = parseInt(x.slice(4, 6), 16);
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    };
+    const a = lum(fg);
+    const b = lum(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  /* ---------------- وسط‌چینی ---------------- */
+
+  it("جمله در ردیف مستقل و تمام‌عرض خودش قرار دارد", () => {
+    // اگر جمله داخل `.footer-bottom` با `justify-content: space-between` بماند،
+    // «وسط» فقط وسطِ فضای باقی‌مانده است، نه وسط صفحه.
+    const row = block(css, ".footer-credit-row");
+    expect(row, "قاعده‌ی .footer-credit-row وجود ندارد").not.toBeNull();
+    expect(row).toMatch(/inline-size:\s*100%/);
+    expect(row).toMatch(/justify-content:\s*center/);
+    // ردیف مستقل است، پس جمله نباید فرزند مستقیم footer-bottom باشد
+    const footerBottom = layout.slice(
+      layout.indexOf('<div class="footer-bottom">'),
+      layout.indexOf('<div class="footer-credit-row">'),
+    );
+    expect(footerBottom).not.toContain("footer-credit");
+  });
+
+  it("وسط‌چینی با فلکس است، نه text-align (RTL-safe)", () => {
+    const row = block(css, ".footer-credit-row");
+    // text-align در RTL/LTR معنایش عوض می‌شود؛ justify-content نه.
+    expect(row).not.toMatch(/text-align/);
+    expect(row).toMatch(/justify-content:\s*center/);
+  });
+
+  it("موبایل هم جمله را وسط‌چین نگه می‌دارد", () => {
+    // قاعده‌ی موبایل `.footer-bottom` را flex-start می‌کند؛ نباید روی
+    // `.footer-credit-row` اثر بگذارد.
+    const mobile = css.slice(css.indexOf("@media (max-width: 640px)"));
+    expect(mobile.slice(0, 400)).not.toMatch(/\.footer-credit-row\s*\{[^}]*justify-content:\s*(flex-start|start)/);
+  });
+
+  /* ---------------- آبی و کنتراست ---------------- */
+
+  it("توکن‌های آبی تعریف شده‌اند", () => {
+    expect(token("c-blue"), "توکن --c-blue وجود ندارد").toMatch(/^#[0-9a-f]{6}$/i);
+    expect(token("c-blue-deep"), "توکن --c-blue-deep وجود ندارد").toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it("متن، زیرخط نقطه‌چین و نشانه ✦ همه آبی‌اند", () => {
+    expect(block(css, ".footer-credit")).toContain("color: var(--c-blue)");
+    expect(block(css, ".footer-credit-mark")).toContain("color: var(--c-blue)");
+    // زیرخط نقطه‌چین متن هم باید از همان آبی مشتق شود
+    const text = block(css, ".footer-credit-text");
+    expect(text).toContain("dotted");
+    expect(text).toContain("var(--c-blue)");
+    // حاشیه‌ی نقطه‌چین دکمه هم آبی
+    expect(block(css, ".footer-credit")).toMatch(/border-block-end:\s*1px dotted[^;]*var\(--c-blue\)/);
+  });
+
+  it("کنتراست آبی روی زمینه‌ی فوتر از AA (۴.۵) کمتر نیست", () => {
+    const blue = token("c-blue")!;
+    const blueDeep = token("c-blue-deep")!;
+    // زمینه‌ی فوتر: cream-deep + گرادیان طلایی ۸٪ در بالای فوتر
+    for (const bg of ["#f3ede3", "#f0e7d9"]) {
+      expect(contrast(blue, bg), `آبی روی ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(blueDeep, bg), `آبی تیره روی ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("hover آبیِ تیره‌تر است و همچنان AA", () => {
+    const blue = token("c-blue")!;
+    const deep = token("c-blue-deep")!;
+    expect(contrast(deep, "#f3ede3")).toBeGreaterThan(contrast(blue, "#f3ede3"));
+    const hover = css.slice(css.indexOf(".footer-credit:hover"));
+    expect(hover.slice(0, 300)).toContain("var(--c-blue-deep)");
+  });
+
+  it("رنگ جمله فقط به همین عنصر اعمال شده، نه کل فوتر", () => {
+    // سایت طلایی/کرم است؛ هیچ قاعده‌ی عمومی فوتر نباید آبی شود.
+    // برای هر ارجاع آبی، سلکتورِ قاعده‌ای که در آن قرار دارد را پیدا می‌کنیم.
+    const refs = [...css.matchAll(/var\(--c-blue(?:-deep)?\)/g)];
+    expect(refs.length, "هیچ ارجاع آبی پیدا نشد").toBeGreaterThan(0);
+
+    const selectors = new Set<string>();
+    for (const m of refs) {
+      const open = css.lastIndexOf("{", m.index!);
+      const prevClose = css.lastIndexOf("}", open);
+      let sel = css.slice(prevClose + 1, open);
+      // at-ruleهای تودرتو (مثل @media) را جدا کن و فقط سلکتور را نگه دار
+      sel = sel.slice(sel.lastIndexOf("@media") === 0 ? sel.indexOf(")") + 1 : 0);
+      selectors.add(sel.trim());
+    }
+
+    expect(selectors.size).toBeGreaterThan(0);
+    for (const sel of selectors) {
+      expect(sel, `آبی در سلکتور غیرمجاز: ${sel}`).toMatch(/footer-credit/);
+    }
+  });
+
+  /* ---------------- نشانه‌های کلیک ---------------- */
+
+  it("نشانه‌های کلیک‌خورده بودن حفظ شده‌اند", () => {
+    expect(block(css, ".footer-credit")).toContain("cursor: pointer");
+    expect(block(css, ".footer-credit")).toMatch(/text-decoration|border-block-end:\s*1px dotted/);
+    expect(css).toContain(".footer-credit:hover");
+    expect(css).toContain(".footer-credit:focus-visible");
+    // بدون انیمیشن برای کاربران حساس — باید در یک بلوک reduced-motion باشد
+    const reduceBlocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{/g)];
+    const hasCredit = reduceBlocks.some((m) => {
+      const start = m.index! + m[0].length;
+      return css.slice(start, start + 600).includes(".footer-credit");
+    });
+    expect(hasCredit, "جمله در هیچ @media prefers-reduced-motion نیامده").toBe(true);
+  });
+});
