@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck · Tests · No-price guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests (weight / schema / html)
+        run: npm test
+
+      - name: No-price guard
+        run: npm run check:no-price
+
+      - name: Apply D1 migrations (local)
+        run: npx wrangler d1 migrations apply DB --local
+
+      - name: Smoke test the Worker (local wrangler)
+        run: |
+          npx wrangler dev --ip 127.0.0.1 --port 8787 --local > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8787/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8787/api/health | tee /tmp/health.json
+          grep -q '"ok":true' /tmp/health.json
+          npx vitest run tests/e2e.test.ts
+          kill %1 || true
+
+  # Deploy با Workers Builds انجام می‌شود (اتصال داشبورد Cloudflare به ریپو):
+  #   Build command : npm ci && npx wrangler d1 migrations apply DB --remote
+  #   Deploy command: npx wrangler deploy
+  # اگر ترجیح می‌دهید از GitHub Actions دیپلوی کنید، متغیر ریپوی
+  # ENABLE_CLOUDFLARE_DEPLOY=true و دو سکرت زیر را تنظیم کنید:
+  #   CLOUDFLARE_API_TOKEN · CLOUDFLARE_ACCOUNT_ID
+  deploy:
+    name: Deploy to Cloudflare Workers
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_CLOUDFLARE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply D1 migrations (remote)
+        run: npx wrangler d1 migrations apply DB --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
