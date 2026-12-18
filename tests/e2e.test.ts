@@ -36,8 +36,9 @@ describe("Worker + D1 — e2e", () => {
 
   it("renders the home page with RTL, Persian and no price", async () => {
     if (!serverUp) return;
-    const { status, text } = await get("/");
+    const { status, text, headers } = await get("/");
     expect(status).toBe(200);
+    expect(headers.get("cache-control")).toBe("no-store");
     expect(text).toContain('dir="rtl"');
     expect(text).toContain('lang="fa"');
     expect(text).toContain("Masi.gold");
@@ -45,6 +46,13 @@ describe("Worker + D1 — e2e", () => {
     expect(text).not.toMatch(/\bprice\b/i);
     expect(text).not.toContain("تومان");
     expect(text).not.toContain("ریال");
+  });
+
+  it("product page is not stored in browser cache", async () => {
+    if (!serverUp) return;
+    const { status, headers } = await get("/products/plaque-ghalb-1");
+    expect(status).toBe(200);
+    expect(headers.get("cache-control")).toBe("no-store");
   });
 
   it("serves every product with a Persian weight badge", async () => {
@@ -99,8 +107,9 @@ describe("Worker + D1 — e2e", () => {
 
   it("returns a custom 404 page", async () => {
     if (!serverUp) return;
-    const { status, text } = await get("/this-does-not-exist");
+    const { status, text, headers } = await get("/this-does-not-exist");
     expect(status).toBe(404);
+    expect(headers.get("cache-control")).toBe("no-store");
     expect(text).toContain("۴۰۴");
     expect(text).toContain('dir="rtl"');
   });
