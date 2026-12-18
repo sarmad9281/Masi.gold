@@ -63,6 +63,9 @@ async function settingsOrFallback(env: Env): Promise<SiteSettings> {
 /* ---------- هدرهای امنیتی ---------- */
 app.use("*", async (c, next) => {
   await next();
+  if (!c.res.headers.has("Cache-Control")) {
+    c.res.headers.set("Cache-Control", "no-store");
+  }
   c.res.headers.set("X-Content-Type-Options", "nosniff");
   c.res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   c.res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
